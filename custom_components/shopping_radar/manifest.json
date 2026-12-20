@@ -1,6 +1,7 @@
 {
   "domain": "shopping_radar",
   "name": "Shopping Radar",
+  "categories": ["productivity_information.shopping_groceries"],
   "codeowners": ["@biejay"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "todo"],
