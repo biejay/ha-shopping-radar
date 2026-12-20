@@ -16,6 +16,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
@@ -295,6 +296,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntr
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry) -> None:
-    """Remove persistent storage file when the config entry is deleted."""
+    """Remove persistent storage file and any open repair issue when the entry is deleted."""
+    ir.async_delete_issue(hass, DOMAIN, f"todo_entity_removed_{entry.entry_id}")
     store = EinkaufsradarStore(hass, entry.entry_id)
     await store.async_remove()

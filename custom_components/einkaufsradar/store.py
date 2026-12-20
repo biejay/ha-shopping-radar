@@ -170,6 +170,7 @@ class EinkaufsradarStore:
             minor_version=STORAGE_MINOR_VERSION,
         )
         self.data: dict[str, Any] = _empty_store_data()
+        self.revision: int = 0
 
     async def async_load(self) -> None:
         """Load persisted data or initialize empty structure."""
@@ -182,6 +183,7 @@ class EinkaufsradarStore:
     @callback
     def async_schedule_save(self, delay: float = 2.0) -> None:
         """Schedule a debounced non-blocking save."""
+        self.revision += 1
         self._store.async_delay_save(self._data_for_save, delay)
 
     async def async_flush(self) -> None:

@@ -382,3 +382,8 @@ async def test_entity_removal_creates_repair_issue_and_service_guards(
     issue = issue_reg.async_get_issue(DOMAIN, f"todo_entity_removed_{entry_a.entry_id}")
     assert issue is not None
 
+    # Removing the config entry cleans up the repair issue so no orphan warning remains
+    await hass.config_entries.async_remove(entry_a.entry_id)
+    await hass.async_block_till_done()
+    assert issue_reg.async_get_issue(DOMAIN, f"todo_entity_removed_{entry_a.entry_id}") is None
+

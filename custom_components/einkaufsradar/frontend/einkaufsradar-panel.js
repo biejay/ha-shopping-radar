@@ -2028,6 +2028,15 @@ class EinkaufsradarPanel extends HTMLElement {
     );
   }
 
+  _closeDetailModal() {
+    if (this._detailItemKey) {
+      delete this._drafts[`rename-${this._detailItemKey}`];
+      delete this._drafts[`merge-${this._detailItemKey}`];
+    }
+    this._detailItemKey = null;
+    this._render();
+  }
+
   _renderDetailModal(st, t, isDe) {
     if (!this._detailItemKey || !st?.forecasts) return null;
     const fc = st.forecasts.find((x) => x.item_key === this._detailItemKey);
@@ -2068,8 +2077,7 @@ class EinkaufsradarPanel extends HTMLElement {
         className: "modal-backdrop",
         onClick: (ev) => {
           if (ev.target === ev.currentTarget) {
-            this._detailItemKey = null;
-            this._render();
+            this._closeDetailModal();
           }
         },
       },
@@ -2091,8 +2099,7 @@ class EinkaufsradarPanel extends HTMLElement {
               className: "btn",
               type: "button",
               onClick: () => {
-                this._detailItemKey = null;
-                this._render();
+                this._closeDetailModal();
               },
             },
             t.modalClose
@@ -2244,6 +2251,8 @@ class EinkaufsradarPanel extends HTMLElement {
                                 lst.forecasts = lst.forecasts.filter(
                                   (x) => x.item_key !== fc.item_key
                                 );
+                                delete this._drafts[`rename-${fc.item_key}`];
+                                delete this._drafts[`merge-${fc.item_key}`];
                                 this._detailItemKey = dst;
                                 this._showToast(t.toastSaved);
                               }
@@ -2256,6 +2265,8 @@ class EinkaufsradarPanel extends HTMLElement {
                                 source_key: fc.item_key,
                                 target_key: dst,
                               });
+                              delete this._drafts[`rename-${fc.item_key}`];
+                              delete this._drafts[`merge-${fc.item_key}`];
                               this._detailItemKey = dst;
                               this._showToast(t.toastSaved);
                             } catch (err) {

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import uuid
 from dataclasses import dataclass
@@ -85,8 +84,12 @@ def apply_snapshot_transition(
     aliases: dict[str, str] = store_data.setdefault("aliases", {})
     auto_push_state: dict[str, dict[str, Any]] = store_data.setdefault("auto_push_state", {})
 
-    if any(it.get("status") == "completed" for it in current_items):
+    changed = False
+    if any(it.get("status") == "completed" for it in current_items) and not store_data.get(
+        "seen_completed_ever"
+    ):
         store_data["seen_completed_ever"] = True
+        changed = True
 
     # 1. Initial baseline seeding on first successful read (0 fake historical purchases!)
     if not store_data.get("baseline_seeded_at"):
@@ -106,6 +109,7 @@ def apply_snapshot_transition(
         store_data["baseline_seeded_at"] = now_iso
         store_data["last_sync_at"] = now_iso
         return {
+            "changed": True,
             "baseline_seeded": True,
             "bulk_resync_skipped": 0,
             "recorded": [],
@@ -170,14 +174,18 @@ def apply_snapshot_transition(
             # - Standard mode: completed -> needs_action
             # - Todoist mode: vanished -> needs_action
             if prev is not None and prev.get("status") in {"completed", "vanished"}:
-                _try_undo_recent_purchase(uid)
+                if _try_undo_recent_purchase(uid):
+                    changed = True
 
-            prev_snapshot[uid] = {
+            new_entry = {
                 "summary": curr["summary"],
                 "description": curr["description"],
                 "status": "needs_action",
                 "missing_since": None,
             }
+            if prev != new_entry:
+                prev_snapshot[uid] = new_entry
+                changed = True
             continue
 
         # curr_status == "completed"
@@ -214,12 +222,15 @@ def apply_snapshot_transition(
                     }
                 )
 
-        prev_snapshot[uid] = {
+        new_entry = {
             "summary": curr["summary"],
             "description": curr["description"],
             "status": "completed",
             "missing_since": None,
         }
+        if prev != new_entry:
+            prev_snapshot[uid] = new_entry
+            changed = True
 
     # 4. Inspect items that disappeared from current_items
     for uid, prev in list(prev_snapshot.items()):
@@ -259,9 +270,11 @@ def apply_snapshot_transition(
 
             prev["status"] = "vanished"
             prev["missing_since"] = now_iso
+            changed = True
         elif prev_status == "completed":
             prev["status"] = "vanished"
             prev["missing_since"] = prev.get("missing_since") or now_iso
+            changed = True
 
         # 5. Snapshot hygiene: prune vanished UIDs older than 30 days
         missing_since_raw = prev.get("missing_since")
@@ -272,8 +285,10 @@ def apply_snapshot_transition(
                     miss_dt = miss_dt.replace(tzinfo=UTC)
                 if (now_utc - miss_dt).days >= SNAPSHOT_RETENTION_DAYS:
                     del prev_snapshot[uid]
+                    changed = True
             except ValueError:
                 del prev_snapshot[uid]
+                changed = True
 
     # 6. Assign shared batch_id if >= 2 purchases occurred in the same sync cycle
     batch_id = uuid.uuid4().hex[:10] if len(candidate_purchases) >= 2 else None
@@ -286,9 +301,11 @@ def apply_snapshot_transition(
         }
         purchases.append(entry)
         recorded.append(entry)
+        changed = True
 
     store_data["last_sync_at"] = now_iso
     return {
+        "changed": changed,
         "baseline_seeded": False,
         "bulk_resync_skipped": len(unknown_completed_uids) if bulk_unknown_guard else 0,
         "batch_id": batch_id,
@@ -323,11 +340,6 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         self._fetching_items: bool = False
         self._refresh_again: bool = False
         self._last_published: tuple[Any, ...] | None = None
-
-    def _persisted_fingerprint(self) -> str:
-        """Fingerprint of everything worth persisting (volatile sync timestamps excluded)."""
-        data = {k: v for k, v in self.store.data.items() if k != "last_sync_at"}
-        return json.dumps(data, sort_keys=True, default=str)
 
     def _resolve_todo_entity_id(self) -> str:
         """Resolve the current entity_id via Entity Registry UUID if available."""
@@ -593,7 +605,6 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
     async def _async_update_data(self) -> CoordinatorSnapshot:
         """Fetch current todo items, detect transitions, save if changed, and notify subscribers."""
         async with self._lock:
-            before = self._persisted_fingerprint()
             self._refresh_again = False
             valid, all_items = await self._async_fetch_todo_items_raw()
             self._entity_available = valid
@@ -661,7 +672,7 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
 
                 # Only write .storage when something persistent actually changed
                 # (cloud lists report their state every 1-2 minutes).
-                if self._persisted_fingerprint() != before:
+                if transition["changed"]:
                     self.store.async_schedule_save()
 
             snapshot = self._build_snapshot_locked()
@@ -669,9 +680,9 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             self._refresh_again = False
 
         published = (
-            self._persisted_fingerprint(),
+            self.store.revision,
             snapshot.entity_available,
-            json.dumps(snapshot.open_items, sort_keys=True, default=str),
+            tuple((it["summary"], it["description"]) for it in snapshot.open_items),
             dt_util.now().date().isoformat(),
         )
         if published != self._last_published:
