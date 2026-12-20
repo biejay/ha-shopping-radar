@@ -120,6 +120,28 @@ def _build_options_schema(current: dict[str, Any]) -> vol.Schema:
     )
 
 
+DISAPPEARANCE_MODE_AUTO = "auto"
+DISAPPEARANCE_MODE_YES = "yes"
+DISAPPEARANCE_MODE_NO = "no"
+DISAPPEARANCE_MODES = (DISAPPEARANCE_MODE_AUTO, DISAPPEARANCE_MODE_YES, DISAPPEARANCE_MODE_NO)
+
+# Integrations whose to-do lists drop completed items instead of reporting them as completed.
+PLATFORMS_WITHOUT_COMPLETED_ITEMS = frozenset({"todoist"})
+
+
+def resolve_disappearance_mode(choice: Any, platform: str | None) -> bool:
+    """Resolve the auto/yes/no choice (or a legacy bool) into the stored boolean option."""
+    if isinstance(choice, bool):
+        return choice
+    if choice == DISAPPEARANCE_MODE_YES:
+        return True
+    if choice == DISAPPEARANCE_MODE_NO:
+        return False
+    if platform is None:
+        return DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE
+    return platform in PLATFORMS_WITHOUT_COMPLETED_ITEMS
+
+
 class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Einkaufsradar."""
 
@@ -157,11 +179,10 @@ class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
                     or entity_id
                 )
 
-                disappearance_opt = user_input.get(CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE)
-                if disappearance_opt is None:
-                    disappearance_opt = bool(
-                        reg_entry is not None and reg_entry.platform == "todoist"
-                    )
+                disappearance_opt = resolve_disappearance_mode(
+                    user_input.get(CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE),
+                    reg_entry.platform if reg_entry is not None else None,
+                )
 
                 return self.async_create_entry(
                     title=str(friendly_name),
@@ -186,10 +207,16 @@ class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_TODO_ENTITY_ID): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="todo")
                 ),
-                vol.Optional(
+                vol.Required(
                     CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
-                    default=DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE,
-                ): selector.BooleanSelector(),
+                    default=DISAPPEARANCE_MODE_AUTO,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=list(DISAPPEARANCE_MODES),
+                        translation_key="disappearance_mode",
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)

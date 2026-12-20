@@ -6,7 +6,7 @@
         "description": "Select the Home Assistant to-do list that Einkaufsradar should monitor for checked-off items.",
         "data": {
           "todo_entity_id": "Shopping / To-do list",
-          "disappearance_counts_as_purchase": "Disappearing open items count as purchased (enable for Todoist or auto-clear lists)"
+          "disappearance_counts_as_purchase": "Vanishing open items count as purchased (Todoist & similar)"
         }
       }
     },
@@ -48,6 +48,13 @@
         "low": "Low (3+ purchase days)",
         "medium": "Medium (4+ purchase days)",
         "high": "High (8+ purchase days)"
+      }
+    },
+    "disappearance_mode": {
+      "options": {
+        "auto": "Automatic (on for Todoist)",
+        "yes": "Yes",
+        "no": "No"
       }
     }
   },
@@ -140,6 +147,12 @@
           "description": "Purchased quantity multiplier."
         }
       }
+    }
+  },
+  "issues": {
+    "todo_entity_removed": {
+      "title": "Shopping list for “{title}” was removed",
+      "description": "The to-do list `{entity_id}` that Shopping Radar learns from was removed from Home Assistant. Delete the Einkaufsradar entry “{title}” or set it up again with another list. Your purchase history is kept until you delete the entry."
     }
   }
 }

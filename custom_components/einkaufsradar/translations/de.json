@@ -6,7 +6,7 @@
         "description": "Wähle die Home-Assistant-Einkaufsliste (To-do-Liste), bei der abgehakte Artikel automatisch als Einkauf gelernt werden sollen.",
         "data": {
           "todo_entity_id": "Einkaufs- / To-do-Liste",
-          "disappearance_counts_as_purchase": "Verschwindende offene Einträge zählen als gekauft (für Todoist oder Listen mit Sofort-Bereinigung)"
+          "disappearance_counts_as_purchase": "Verschwindende offene Einträge zählen als gekauft (Todoist & Co.)"
         }
       }
     },
@@ -48,6 +48,13 @@
         "low": "Gering (ab 3 Kauftagen)",
         "medium": "Mittel (ab 4 Kauftagen)",
         "high": "Hoch (ab 8 Kauftagen)"
+      }
+    },
+    "disappearance_mode": {
+      "options": {
+        "auto": "Automatisch (an für Todoist)",
+        "yes": "Ja",
+        "no": "Nein"
       }
     }
   },
@@ -140,6 +147,12 @@
           "description": "Gekaufte Menge."
         }
       }
+    }
+  },
+  "issues": {
+    "todo_entity_removed": {
+      "title": "Einkaufsliste für „{title}“ wurde entfernt",
+      "description": "Die To-do-Liste `{entity_id}`, aus der Einkaufsradar lernt, wurde aus Home Assistant entfernt. Lösche den Einkaufsradar-Eintrag „{title}“ oder richte ihn mit einer anderen Liste neu ein. Deine bisherigen Kaufdaten bleiben bis zum Löschen erhalten."
     }
   }
 }

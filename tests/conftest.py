@@ -35,7 +35,7 @@ def mock_frontend_bundle(request: pytest.FixtureRequest):
         yield
         return
     with patch(
-        "homeassistant.components.http.start_http_server_and_save_config",
+        "homeassistant.components.http.HomeAssistantHTTP.start",
         new=AsyncMock(),
     ):
         hass: HomeAssistant = request.getfixturevalue("hass")

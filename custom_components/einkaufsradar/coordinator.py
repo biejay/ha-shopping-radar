@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import uuid
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_entity_registry_updated_event,
@@ -98,7 +100,6 @@ def apply_snapshot_transition(
                 "summary": summary,
                 "description": it.get("description"),
                 "status": "completed" if it.get("status") == "completed" else "needs_action",
-                "last_seen_at": now_iso,
                 "missing_since": None,
             }
         store_data["list_snapshot"] = new_snap
@@ -175,7 +176,6 @@ def apply_snapshot_transition(
                 "summary": curr["summary"],
                 "description": curr["description"],
                 "status": "needs_action",
-                "last_seen_at": now_iso,
                 "missing_since": None,
             }
             continue
@@ -218,7 +218,6 @@ def apply_snapshot_transition(
             "summary": curr["summary"],
             "description": curr["description"],
             "status": "completed",
-            "last_seen_at": now_iso,
             "missing_since": None,
         }
 
@@ -322,6 +321,13 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         self._last_open_items: list[dict[str, str | None]] = []
         self._entity_available: bool = True
         self._fetching_items: bool = False
+        self._refresh_again: bool = False
+        self._last_published: tuple[Any, ...] | None = None
+
+    def _persisted_fingerprint(self) -> str:
+        """Fingerprint of everything worth persisting (volatile sync timestamps excluded)."""
+        data = {k: v for k, v in self.store.data.items() if k != "last_sync_at"}
+        return json.dumps(data, sort_keys=True, default=str)
 
     def _resolve_todo_entity_id(self) -> str:
         """Resolve the current entity_id via Entity Registry UUID if available."""
@@ -356,13 +362,19 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
     def async_setup_listeners(self) -> None:
         """Subscribe to state, entity registry, and midnight events."""
         self._current_entity_id = self._resolve_todo_entity_id()
+        if self.hass.states.get(self._current_entity_id) is not None or er.async_get(
+            self.hass
+        ).async_get(self._current_entity_id):
+            ir.async_delete_issue(
+                self.hass, DOMAIN, f"todo_entity_removed_{self.entry.entry_id}"
+            )
         tracked_ids = [self._current_entity_id]
 
         self._unsubs.append(
-            async_track_state_change_event(self.hass, tracked_ids, self._handle_todo_event)
+            async_track_state_change_event(self.hass, tracked_ids, self._handle_todo_change)
         )
         self._unsubs.append(
-            async_track_state_report_event(self.hass, tracked_ids, self._handle_todo_event)
+            async_track_state_report_event(self.hass, tracked_ids, self._handle_todo_report)
         )
         self._unsubs.append(
             async_track_entity_registry_updated_event(
@@ -381,16 +393,52 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             unsub()
 
     @callback
-    def _handle_todo_event(self, _event: Event[Any]) -> None:
-        """Immediately refresh snapshot when the watched todo entity changes or reports."""
+    def _handle_todo_change(self, _event: Event[Any]) -> None:
+        """Real state change (open-item count changed): never drop it.
+
+        If a read is in flight, the change may not be contained in its response,
+        so a follow-up refresh is queued and runs once the current one finishes.
+        """
+        if self._fetching_items:
+            self._refresh_again = True
+            return
+        self._schedule_refresh()
+
+    @callback
+    def _handle_todo_report(self, _event: Event[Any]) -> None:
+        """Same-state report (cloud poll or our own todo.get_items call).
+
+        Reports arriving while our own read is in flight are self-induced (entity
+        services write the polled state back) and are ignored to avoid a refresh loop.
+        """
         if self._fetching_items:
             return
-        self.hass.async_create_task(self.async_refresh())
+        self._schedule_refresh()
+
+    @callback
+    def _schedule_refresh(self) -> None:
+        self.entry.async_create_background_task(
+            self.hass, self.async_refresh(), f"{DOMAIN}_refresh_{self.entry.entry_id}"
+        )
 
     @callback
     def _handle_registry_event(self, event: Event[Any]) -> None:
         """Reload entry cleanly when the watched todo entity is renamed in the Entity Registry."""
         data = event.data
+        if data.get("action") == "remove":
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"todo_entity_removed_{self.entry.entry_id}",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="todo_entity_removed",
+                translation_placeholders={
+                    "entity_id": self._current_entity_id,
+                    "title": self.entry.title,
+                },
+            )
+            return
         if data.get("action") == "update" and "entity_id" in data.get("changes", {}):
             _LOGGER.info(
                 "Detected entity rename for %s -> scheduling config entry reload",
@@ -401,7 +449,11 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
     @callback
     def _handle_midnight(self, _now: datetime) -> None:
         """Recompute forecasts and trigger daily auto-push at local midnight."""
-        self.hass.async_create_task(self.async_recompute_only(check_daily_auto_push=True))
+        self.entry.async_create_background_task(
+            self.hass,
+            self.async_recompute_only(check_daily_auto_push=True),
+            f"{DOMAIN}_midnight_{self.entry.entry_id}",
+        )
 
     async def async_handle_options_updated(self) -> None:
         """Apply updated entry.options live without reloading the ConfigEntry."""
@@ -541,6 +593,8 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
     async def _async_update_data(self) -> CoordinatorSnapshot:
         """Fetch current todo items, detect transitions, save if changed, and notify subscribers."""
         async with self._lock:
+            before = self._persisted_fingerprint()
+            self._refresh_again = False
             valid, all_items = await self._async_fetch_todo_items_raw()
             self._entity_available = valid
 
@@ -605,11 +659,26 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
                         mark_daily_run=True,
                     )
 
-                self.store.async_schedule_save()
+                # Only write .storage when something persistent actually changed
+                # (cloud lists report their state every 1-2 minutes).
+                if self._persisted_fingerprint() != before:
+                    self.store.async_schedule_save()
 
             snapshot = self._build_snapshot_locked()
+            refresh_again = self._refresh_again
+            self._refresh_again = False
 
-        async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
+        published = (
+            self._persisted_fingerprint(),
+            snapshot.entity_available,
+            json.dumps(snapshot.open_items, sort_keys=True, default=str),
+            dt_util.now().date().isoformat(),
+        )
+        if published != self._last_published:
+            self._last_published = published
+            async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
+        if refresh_again:
+            self._schedule_refresh()
         return snapshot
 
     async def async_recompute_only(
@@ -823,7 +892,10 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             raise ValueError("Could not parse item summary.")
 
         eff_qty = round(max(0.1, float(quantity)), 2) if quantity != 1.0 else parsed.quantity
-        target_date = (purchase_date or dt_util.now().date()).isoformat()
+        today = dt_util.now().date()
+        if purchase_date is not None and purchase_date > today:
+            raise ValueError("Purchase date cannot be in the future.")
+        target_date = (purchase_date or today).isoformat()
 
         async with self._lock:
             record = {

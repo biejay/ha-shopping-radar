@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from unittest.mock import patch
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.components.todo import TodoItem, TodoItemStatus
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
+from custom_components.einkaufsradar.config_flow import (
+    DISAPPEARANCE_MODE_NO,
+    DISAPPEARANCE_MODE_YES,
+)
 from custom_components.einkaufsradar.const import (
     CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
     CONF_TODO_ENTITY_ID,
@@ -31,7 +40,9 @@ async def _create_entry(
         init["flow_id"],
         {
             CONF_TODO_ENTITY_ID: entity_id,
-            CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE: disappearance_mode,
+            CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE: (
+                DISAPPEARANCE_MODE_YES if disappearance_mode else DISAPPEARANCE_MODE_NO
+            ),
         },
     )
     await hass.async_block_till_done()
@@ -271,3 +282,103 @@ async def test_entity_rename_reloads_and_preserves_tracking_plus_unavailable_gua
 
     assert len(entry.runtime_data.store.data["purchases"]) == 1
     assert entry.runtime_data.store.data["purchases"][0]["raw_summary"] == "Butter"
+
+
+async def test_no_storage_write_on_unchanged_poll_and_no_dropped_event_during_fetch(
+    hass: HomeAssistant,
+    register_todo_entity,
+) -> None:
+    """Unchanged polls do not touch .storage; state_changed during fetch triggers follow-up sync."""
+    todo_entity = await register_todo_entity(
+        "stabil",
+        "Stabil",
+        initial_items=[
+            TodoItem(uid="s-1", summary="Kaffee", status=TodoItemStatus.NEEDS_ACTION),
+            TodoItem(uid="s-2", summary="Tee", status=TodoItemStatus.NEEDS_ACTION),
+        ],
+    )
+    entry = await _create_entry(hass, "todo.stabil")
+    coord = entry.runtime_data.coordinator
+    store = entry.runtime_data.store
+
+    # 1. Unchanged refreshes / cloud state_reported polls must NOT schedule .storage saves!
+    with patch.object(store, "async_schedule_save", wraps=store.async_schedule_save) as spy_save:
+        await coord.async_refresh()
+        todo_entity.async_write_ha_state()
+        await hass.async_block_till_done()
+        assert spy_save.call_count == 0
+
+    # 2. If a real state_changed fires WHILE _fetching_items is True, it must queue a follow-up!
+    orig_fetch = coord._async_fetch_todo_items_raw
+    mutated_mid_flight = False
+
+    async def _slow_fetch():
+        nonlocal mutated_mid_flight
+        # Capture pre-change snapshot first, then simulate user checking off s-1 while in flight!
+        res = await orig_fetch()
+        if not mutated_mid_flight:
+            mutated_mid_flight = True
+            coord._fetching_items = True
+            try:
+                todo_entity.set_items_direct(
+                    [
+                        TodoItem(uid="s-1", summary="Kaffee", status=TodoItemStatus.COMPLETED),
+                        TodoItem(uid="s-2", summary="Tee", status=TodoItemStatus.NEEDS_ACTION),
+                    ]
+                )
+                await hass.async_block_till_done()
+            finally:
+                coord._fetching_items = False
+        return res
+
+    with patch.object(coord, "_async_fetch_todo_items_raw", side_effect=_slow_fetch):
+        await coord.async_refresh()
+        await hass.async_block_till_done()
+
+    assert len(store.data["purchases"]) == 1
+    assert store.data["purchases"][0]["raw_summary"] == "Kaffee"
+
+
+async def test_entity_removal_creates_repair_issue_and_service_guards(
+    hass: HomeAssistant,
+    register_todo_entity,
+) -> None:
+    """Removing watched todo entity creates repair issue; multi-entry & future-date guards raise."""
+    await register_todo_entity("liste_a", "Liste A")
+    await register_todo_entity("liste_b", "Liste B")
+
+    entry_a = await _create_entry(hass, "todo.liste_a")
+    await _create_entry(hass, "todo.liste_b")
+
+    # Service call without entry_id when > 1 entry is loaded must raise ServiceValidationError
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "record_purchase",
+            {"summary": "Milch"},
+            blocking=True,
+        )
+
+    # Future purchase_date must raise ServiceValidationError
+    tomorrow = (dt_util.now().date() + timedelta(days=2)).isoformat()
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN,
+            "record_purchase",
+            {
+                "entry_id": entry_a.entry_id,
+                "summary": "Milch",
+                "purchase_date": tomorrow,
+            },
+            blocking=True,
+        )
+
+    # Removing todo.liste_a from Entity Registry creates a Repair Issue
+    ent_reg = er.async_get(hass)
+    ent_reg.async_remove("todo.liste_a")
+    await hass.async_block_till_done()
+
+    issue_reg = ir.async_get(hass)
+    issue = issue_reg.async_get_issue(DOMAIN, f"todo_entity_removed_{entry_a.entry_id}")
+    assert issue is not None
+

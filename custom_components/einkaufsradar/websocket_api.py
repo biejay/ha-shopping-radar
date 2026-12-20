@@ -25,6 +25,8 @@ def _resolve_target_entry(
     connection: websocket_api.ActiveConnection,
     msg_id: int,
     entry_id: str | None,
+    *,
+    allow_default: bool = False,
 ) -> Any | None:
     """Validate and return a loaded Einkaufsradar ConfigEntry, or send a WS error."""
     if entry_id:
@@ -37,6 +39,16 @@ def _resolve_target_entry(
             )
             return None
         return entry
+
+    if not allow_default:
+        entries = _loaded_entries(hass)
+        if len(entries) > 1:
+            connection.send_error(
+                msg_id,
+                "entry_id_required",
+                "Several Einkaufsradar lists are configured; please pass entry_id.",
+            )
+            return None
 
     entries = _loaded_entries(hass)
     if not entries:
@@ -168,7 +180,9 @@ def ws_get_state(
         )
         return
 
-    entry = _resolve_target_entry(hass, connection, msg["id"], msg.get("entry_id"))
+    entry = _resolve_target_entry(
+        hass, connection, msg["id"], msg.get("entry_id"), allow_default=True
+    )
     if entry is None:
         return
 
@@ -242,7 +256,9 @@ def ws_subscribe(
         vol.Required("type"): "einkaufsradar/add_to_list",
         vol.Required("entry_id"): str,
         vol.Required("item_keys"): [str],
-        vol.Optional("quantity"): vol.Any(vol.Coerce(int), None),
+        vol.Optional("quantity"): vol.Any(
+            vol.All(vol.Coerce(int), vol.Range(min=1, max=99)), None
+        ),
     }
 )
 @websocket_api.async_response
@@ -289,7 +305,9 @@ async def ws_snooze_item(
         vol.Required("entry_id"): str,
         vol.Required("summary"): str,
         vol.Optional("purchase_date"): vol.Any(str, None),
-        vol.Optional("quantity", default=1.0): vol.Coerce(float),
+        vol.Optional("quantity", default=1.0): vol.All(
+            vol.Coerce(float), vol.Range(min=0.1, max=999.0)
+        ),
     }
 )
 @websocket_api.async_response

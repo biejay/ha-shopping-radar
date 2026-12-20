@@ -1062,7 +1062,7 @@ function createDemoUniverse(isDe) {
   };
 }
 
-function materializeDemoState(universe) {
+function materializeDemoState(universe, isAdmin = true) {
   const entries = Object.entries(universe.lists).map(([entryId, lst]) => {
     const overdue = lst.forecasts.filter((f) => f.status === "overdue" && !f.on_open_list).length;
     const dueSoon = lst.forecasts.filter((f) => f.status === "due_soon" && !f.on_open_list).length;
@@ -1087,7 +1087,7 @@ function materializeDemoState(universe) {
   const onListCount = fcs.filter((f) => f.on_open_list).length;
   return {
     entries,
-    is_admin: true,
+    is_admin: Boolean(isAdmin),
     selected_entry_id: curId,
     title: cur.title,
     todo_entity_id: cur.todo_entity_id,
@@ -1120,6 +1120,8 @@ class EinkaufsradarPanel extends HTMLElement {
     this._selectedEntryId = null;
     this._demoMode = false;
     this._demoUniverse = null;
+    this._drafts = {};
+    this._deferredRender = false;
     this._activeTab = "suggestions";
     this._sugFilter = "actionable";
     this._prodFilter = "all";
@@ -1189,7 +1191,10 @@ class EinkaufsradarPanel extends HTMLElement {
       if (!this._demoUniverse) {
         this._demoUniverse = createDemoUniverse(this._isDe());
       }
-      return materializeDemoState(this._demoUniverse);
+      const isAdmin = this._state
+        ? Boolean(this._state.is_admin)
+        : Boolean(this._hass?.user?.is_admin ?? true);
+      return materializeDemoState(this._demoUniverse, isAdmin);
     }
     return this._state;
   }
@@ -1202,6 +1207,7 @@ class EinkaufsradarPanel extends HTMLElement {
   _enterDemoMode() {
     this._demoUniverse = createDemoUniverse(this._isDe());
     this._demoMode = true;
+    this._drafts = {};
     this._activeTab = "suggestions";
     this._sugFilter = "actionable";
     this._selectedKeys.clear();
@@ -1211,6 +1217,7 @@ class EinkaufsradarPanel extends HTMLElement {
 
   _resetDemoMode() {
     this._demoUniverse = createDemoUniverse(this._isDe());
+    this._drafts = {};
     this._selectedKeys.clear();
     this._detailItemKey = null;
     this._render();
@@ -1219,6 +1226,7 @@ class EinkaufsradarPanel extends HTMLElement {
   _exitDemoMode() {
     this._demoMode = false;
     this._demoUniverse = null;
+    this._drafts = {};
     this._selectedKeys.clear();
     this._detailItemKey = null;
     this._render();
@@ -1229,6 +1237,11 @@ class EinkaufsradarPanel extends HTMLElement {
     style.textContent = PANEL_STYLES;
     this._root = h("div", { className: "app-root" });
     this.shadowRoot.replaceChildren(style, this._root);
+    this.shadowRoot.addEventListener("focusout", () => {
+      setTimeout(() => {
+        if (this._deferredRender && !this._editingField()) this._render();
+      }, 0);
+    });
   }
 
   async _connectSubscription() {
@@ -1262,7 +1275,7 @@ class EinkaufsradarPanel extends HTMLElement {
         for (const k of [...this._selectedKeys]) {
           if (!selectable.has(k)) this._selectedKeys.delete(k);
         }
-        this._render();
+        this._renderSoon();
       }
     } catch (err) {
       if (!this._demoMode) {
@@ -1276,7 +1289,7 @@ class EinkaufsradarPanel extends HTMLElement {
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => {
       this._toastMsg = null;
-      this._render();
+      this._renderSoon();
     }, 3600);
     this._render();
   }
@@ -1609,6 +1622,7 @@ class EinkaufsradarPanel extends HTMLElement {
         h("input", {
           className: "text-input",
           type: "search",
+          "data-key": "search",
           placeholder: t.searchPlaceholder,
           value: this._searchQuery,
           onInput: (ev) => {
@@ -1679,6 +1693,7 @@ class EinkaufsradarPanel extends HTMLElement {
         h("input", {
           className: "text-input",
           type: "search",
+          "data-key": "search",
           placeholder: t.searchPlaceholder,
           value: this._searchQuery,
           onInput: (ev) => {
@@ -1701,24 +1716,22 @@ class EinkaufsradarPanel extends HTMLElement {
     const purchases = st?.purchases || [];
     const isAdmin = Boolean(st?.is_admin);
 
-    const nameInput = h("input", {
+    const nameInput = this._draftField("input", "manual-name", "", {
       className: "text-input",
       type: "text",
       placeholder: t.manualNamePlaceholder,
       style: { flex: "1 1 220px" },
     });
-    const dateInput = h("input", {
+    const dateInput = this._draftField("input", "manual-date", todayIsoLocal(), {
       className: "text-input",
       type: "date",
-      value: todayIsoLocal(),
     });
-    const qtyInput = h("input", {
+    const qtyInput = this._draftField("input", "manual-qty", "1", {
       className: "text-input",
       type: "number",
       min: "0.5",
       max: "99",
       step: "0.5",
-      value: "1",
       style: { width: "80px" },
     });
 
@@ -1765,6 +1778,7 @@ class EinkaufsradarPanel extends HTMLElement {
                 );
               }
               nameInput.value = "";
+              delete this._drafts["manual-name"];
               this._showToast(t.toastSaved);
               return;
             }
@@ -1778,6 +1792,7 @@ class EinkaufsradarPanel extends HTMLElement {
                 quantity: Number(qtyInput.value || 1),
               });
               nameInput.value = "";
+              delete this._drafts["manual-name"];
               this._showToast(t.toastSaved);
             } catch (err) {
               this._showToast(err?.message || "Error");
@@ -2021,17 +2036,30 @@ class EinkaufsradarPanel extends HTMLElement {
     const isAdmin = Boolean(st.is_admin);
     const otherProducts = st.forecasts.filter((x) => x.item_key !== fc.item_key);
 
-    const renameInput = h("input", {
+    const renameInput = this._draftField("input", `rename-${fc.item_key}`, fc.display_name, {
       className: "text-input",
       type: "text",
-      value: fc.display_name,
       style: { flex: "1" },
     });
 
+    const mergeKey = `merge-${fc.item_key}`;
     const mergeSelect = h(
       "select",
-      { className: "select-input", style: { flex: "1" } },
-      otherProducts.map((o) => h("option", { value: o.item_key }, o.display_name))
+      {
+        className: "select-input",
+        style: { flex: "1" },
+        "data-key": mergeKey,
+        onChange: (ev) => {
+          this._drafts[mergeKey] = ev.target.value;
+        },
+      },
+      otherProducts.map((o) =>
+        h(
+          "option",
+          { value: o.item_key, selected: this._drafts[mergeKey] === o.item_key },
+          o.display_name
+        )
+      )
     );
 
     return h(
@@ -2132,6 +2160,7 @@ class EinkaufsradarPanel extends HTMLElement {
                     onClick: async () => {
                       if (this._demoMode) {
                         fc.display_name = renameInput.value.trim() || fc.display_name;
+                        delete this._drafts[`rename-${fc.item_key}`];
                         this._showToast(t.toastSaved);
                         return;
                       }
@@ -2142,6 +2171,7 @@ class EinkaufsradarPanel extends HTMLElement {
                           item_key: fc.item_key,
                           custom_display_name: renameInput.value,
                         });
+                        delete this._drafts[`rename-${fc.item_key}`];
                         this._showToast(t.toastSaved);
                       } catch (err) {
                         this._showToast(err?.message || "Error");
@@ -2283,8 +2313,73 @@ class EinkaufsradarPanel extends HTMLElement {
     );
   }
 
+  _draftField(tag, key, defaultValue, props) {
+    const userOnInput = props.onInput;
+    const el = h(tag, {
+      ...props,
+      "data-key": key,
+      onInput: (ev) => {
+        this._drafts[key] = ev.target.value;
+        if (userOnInput) userOnInput(ev);
+      },
+    });
+    el.value = Object.prototype.hasOwnProperty.call(this._drafts, key)
+      ? this._drafts[key]
+      : defaultValue;
+    return el;
+  }
+
+  _editingField() {
+    const ae = this.shadowRoot?.activeElement;
+    if (!ae) return null;
+    const tag = ae.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return null;
+    if (ae.type === "checkbox" || ae.type === "file") return null;
+    return ae;
+  }
+
+  /** Render for background reasons (subscription push, toast timeout):
+   *  wait while the user is editing a form field and render on blur instead. */
+  _renderSoon() {
+    if (this._editingField()) {
+      this._deferredRender = true;
+      return;
+    }
+    this._render();
+  }
+
   _render() {
     if (!this._root) return;
+    const ae = this._editingField();
+    const focusKey = ae?.getAttribute("data-key") || null;
+    let selStart = null;
+    let selEnd = null;
+    if (ae) {
+      try {
+        selStart = ae.selectionStart;
+        selEnd = ae.selectionEnd;
+      } catch (_err) {
+        selStart = null;
+      }
+    }
+    this._deferredRender = false;
+    this._renderInner();
+    if (focusKey) {
+      const el = this.shadowRoot.querySelector(`[data-key="${CSS.escape(focusKey)}"]`);
+      if (el) {
+        el.focus({ preventScroll: true });
+        if (selStart !== null && typeof el.setSelectionRange === "function") {
+          try {
+            el.setSelectionRange(selStart, selEnd ?? selStart);
+          } catch (_err) {
+            /* date/number inputs do not support selection ranges */
+          }
+        }
+      }
+    }
+  }
+
+  _renderInner() {
     const t = this._t();
     const isDe = this._isDe();
     const st = this._currentViewState();

@@ -1,6 +1,6 @@
 # Einkaufsradar (Smart Shopping Forecast for Home Assistant)
 
-[![Marketplace / HACS Custom](https://img.shields.io/badge/Home%20Assistant-Marketplace%20%2F%20HACS-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=einkaufsradar&repository=ha-einkaufsradar&category=integration)
+[![Marketplace / HACS Custom](https://img.shields.io/badge/Home%20Assistant-Marketplace%20%2F%20HACS-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=biejay&repository=ha-einkaufsradar&category=integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **Einkaufsradar** (*Shopping Radar*) passively learns how often you buy your everyday groceries and household staples simply from **checking off items on your existing Home Assistant shopping / to-do list (`todo.*`)**—with zero barcode scanning, zero stock bookkeeping, and zero external receipt imports.

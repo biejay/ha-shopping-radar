@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.components.todo import TodoItem, TodoItemStatus
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockUser
 
 from custom_components.einkaufsradar.const import CONF_TODO_ENTITY_ID, DOMAIN
@@ -182,5 +184,32 @@ async def test_websocket_household_user_vs_admin_permissions(
         resp, _ = await _recv_until_id(client, idx)
         assert resp["success"] is False
         assert resp["error"]["code"] == "unauthorized"
+
+    # Validation checks: out-of-range quantity and future purchase_date must be rejected
+    await client.send_json(
+        {
+            "id": 30,
+            "type": "einkaufsradar/record_purchase",
+            "entry_id": entry.entry_id,
+            "summary": "Milch",
+            "quantity": 0,
+        }
+    )
+    bad_qty, _ = await _recv_until_id(client, 30)
+    assert bad_qty["success"] is False
+
+    future_day = (dt_util.now().date() + timedelta(days=3)).isoformat()
+    await client.send_json(
+        {
+            "id": 31,
+            "type": "einkaufsradar/record_purchase",
+            "entry_id": entry.entry_id,
+            "summary": "Milch",
+            "purchase_date": future_day,
+        }
+    )
+    bad_dt, _ = await _recv_until_id(client, 31)
+    assert bad_dt["success"] is False
+    assert bad_dt["error"]["code"] == "invalid_input"
 
     await client.close()

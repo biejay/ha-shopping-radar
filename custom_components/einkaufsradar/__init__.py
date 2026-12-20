@@ -13,7 +13,7 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
-from homeassistant.core import Event, HomeAssistant, ServiceCall
+from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -74,6 +74,10 @@ def _resolve_service_entry(hass: HomeAssistant, entry_id: str | None) -> Einkauf
     loaded = list(hass.config_entries.async_loaded_entries(DOMAIN))
     if not loaded:
         raise HomeAssistantError("No active Einkaufsradar configuration entry loaded.")
+    if len(loaded) > 1:
+        raise ServiceValidationError(
+            "Several Einkaufsradar lists are configured; please pass entry_id."
+        )
     return loaded[0]
 
 
@@ -105,11 +109,14 @@ def _register_domain_services(hass: HomeAssistant) -> None:
     async def _handle_record_purchase(call: ServiceCall) -> None:
         entry = _resolve_service_entry(hass, call.data.get("entry_id"))
         p_date: date | None = call.data.get("purchase_date")
-        await entry.runtime_data.coordinator.async_record_manual_purchase(
-            summary=str(call.data["summary"]),
-            purchase_date=p_date,
-            quantity=float(call.data.get("quantity", 1.0)),
-        )
+        try:
+            await entry.runtime_data.coordinator.async_record_manual_purchase(
+                summary=str(call.data["summary"]),
+                purchase_date=p_date,
+                quantity=float(call.data.get("quantity", 1.0)),
+            )
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
 
     hass.services.async_register(
         DOMAIN,
@@ -239,11 +246,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
-    async def _flush_on_stop(_event: Event[Any]) -> None:
+    @callback
+    def _stop_listeners(_event: Event[Any]) -> None:
         coordinator.async_remove_listeners()
-        await store.async_flush()
 
-    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _flush_on_stop))
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop_listeners))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
