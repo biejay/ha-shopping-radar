@@ -1,13 +1,13 @@
 {
-  "domain": "einkaufsradar",
+  "domain": "shopping_radar",
   "name": "Shopping Radar",
   "codeowners": ["@biejay"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "todo"],
-  "documentation": "https://github.com/biejay/ha-einkaufsradar",
+  "documentation": "https://github.com/biejay/ha-shopping-radar",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/biejay/ha-einkaufsradar/issues",
+  "issue_tracker": "https://github.com/biejay/ha-shopping-radar/issues",
   "requirements": [],
-  "version": "0.2.1"
+  "version": "0.3.0"
 }

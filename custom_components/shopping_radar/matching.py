@@ -371,7 +371,7 @@ def normalize_and_extract(summary: str, description: str | None = None) -> Parse
     Single unified parser for both purchase learning and open-list duplicate detection.
 
     Extracts quantity (from summary and/or Bring!-style TodoItem.description), strips any
-    trailing 'von Einkaufsradar' / 'from Shopping Radar' tag, strips non-distinguishing
+    trailing 'von Shopping Radar' / 'from Shopping Radar' tag, strips non-distinguishing
     packaging/label tokens, preserves distinguishing modifiers (vegan, hell, dunkel, fat
     percentages, etc.), and normalizes DE/EN singular/plural forms.
     """

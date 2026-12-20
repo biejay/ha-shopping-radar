@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockUser
 
-from custom_components.einkaufsradar.const import CONF_TODO_ENTITY_ID, DOMAIN
+from custom_components.shopping_radar.const import CONF_TODO_ENTITY_ID, DOMAIN
 
 
 async def _setup_entry(hass: HomeAssistant, entity_id: str):
@@ -57,7 +57,7 @@ async def test_websocket_subscription_survives_entry_reload_and_export_import(
     client = await hass_ws_client(hass)
 
     # 1. Subscribe to domain dispatcher events
-    await client.send_json({"id": 1, "type": "einkaufsradar/subscribe"})
+    await client.send_json({"id": 1, "type": "shopping_radar/subscribe"})
     sub_res, _ = await _recv_until_id(client, 1)
     assert sub_res["success"] is True
 
@@ -69,7 +69,7 @@ async def test_websocket_subscription_survives_entry_reload_and_export_import(
     await client.send_json(
         {
             "id": 2,
-            "type": "einkaufsradar/record_purchase",
+            "type": "shopping_radar/record_purchase",
             "entry_id": entry.entry_id,
             "summary": "Hafermilch",
             "purchase_date": "2026-12-01",
@@ -82,7 +82,7 @@ async def test_websocket_subscription_survives_entry_reload_and_export_import(
 
     # 4. Export backup & test schema validation on import
     await client.send_json(
-        {"id": 3, "type": "einkaufsradar/export_data", "entry_id": entry.entry_id}
+        {"id": 3, "type": "shopping_radar/export_data", "entry_id": entry.entry_id}
     )
     exp_res, _ = await _recv_until_id(client, 3)
     assert exp_res["success"] is True
@@ -93,7 +93,7 @@ async def test_websocket_subscription_survives_entry_reload_and_export_import(
     await client.send_json(
         {
             "id": 4,
-            "type": "einkaufsradar/import_data",
+            "type": "shopping_radar/import_data",
             "entry_id": entry.entry_id,
             "payload": {"purchases": [{"datum": "not-a-date", "raw_summary": "X"}]},
         }
@@ -106,7 +106,7 @@ async def test_websocket_subscription_survives_entry_reload_and_export_import(
     await client.send_json(
         {
             "id": 5,
-            "type": "einkaufsradar/import_data",
+            "type": "shopping_radar/import_data",
             "entry_id": entry.entry_id,
             "payload": backup_payload,
         }
@@ -136,7 +136,7 @@ async def test_websocket_household_user_vs_admin_permissions(
 
     # Household user CAN read state (with is_admin=False) and record/snooze
     await client.send_json(
-        {"id": 10, "type": "einkaufsradar/get_state", "entry_id": entry.entry_id}
+        {"id": 10, "type": "shopping_radar/get_state", "entry_id": entry.entry_id}
     )
     st, _ = await _recv_until_id(client, 10)
     assert st["success"] is True
@@ -145,7 +145,7 @@ async def test_websocket_household_user_vs_admin_permissions(
     await client.send_json(
         {
             "id": 11,
-            "type": "einkaufsradar/record_purchase",
+            "type": "shopping_radar/record_purchase",
             "entry_id": entry.entry_id,
             "summary": "Milch",
         }
@@ -157,23 +157,23 @@ async def test_websocket_household_user_vs_admin_permissions(
     for idx, cmd in enumerate(
         [
             {
-                "type": "einkaufsradar/update_item",
+                "type": "shopping_radar/update_item",
                 "entry_id": entry.entry_id,
                 "item_key": "milch",
                 "ignored": True,
             },
             {
-                "type": "einkaufsradar/merge_items",
+                "type": "shopping_radar/merge_items",
                 "entry_id": entry.entry_id,
                 "source_key": "a",
                 "target_key": "b",
             },
             {
-                "type": "einkaufsradar/export_data",
+                "type": "shopping_radar/export_data",
                 "entry_id": entry.entry_id,
             },
             {
-                "type": "einkaufsradar/import_data",
+                "type": "shopping_radar/import_data",
                 "entry_id": entry.entry_id,
                 "payload": {"purchases": []},
             },
@@ -189,7 +189,7 @@ async def test_websocket_household_user_vs_admin_permissions(
     await client.send_json(
         {
             "id": 30,
-            "type": "einkaufsradar/record_purchase",
+            "type": "shopping_radar/record_purchase",
             "entry_id": entry.entry_id,
             "summary": "Milch",
             "quantity": 0,
@@ -202,7 +202,7 @@ async def test_websocket_household_user_vs_admin_permissions(
     await client.send_json(
         {
             "id": 31,
-            "type": "einkaufsradar/record_purchase",
+            "type": "shopping_radar/record_purchase",
             "entry_id": entry.entry_id,
             "summary": "Milch",
             "purchase_date": future_day,
@@ -216,12 +216,12 @@ async def test_websocket_household_user_vs_admin_permissions(
     for idx, cmd in enumerate(
         [
             {
-                "type": "einkaufsradar/update_options",
+                "type": "shopping_radar/update_options",
                 "entry_id": entry.entry_id,
                 "append_source_tag": True,
             },
             {
-                "type": "einkaufsradar/ai_suggest_merges",
+                "type": "shopping_radar/ai_suggest_merges",
                 "entry_id": entry.entry_id,
                 "ai_entity_id": "ai_task.local",
             },
@@ -279,7 +279,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
         await client.send_json(
             {
                 "id": idx,
-                "type": "einkaufsradar/record_purchase",
+                "type": "shopping_radar/record_purchase",
                 "entry_id": entry.entry_id,
                 "summary": name,
                 "purchase_date": "2026-12-10",
@@ -288,11 +288,11 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
         r, _ = await _recv_until_id(client, idx)
         assert r["success"] is True
 
-    # 2. Enable append_source_tag via einkaufsradar/update_options
+    # 2. Enable append_source_tag via shopping_radar/update_options
     await client.send_json(
         {
             "id": 10,
-            "type": "einkaufsradar/update_options",
+            "type": "shopping_radar/update_options",
             "entry_id": entry.entry_id,
             "append_source_tag": True,
         }
@@ -305,7 +305,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     await client.send_json(
         {
             "id": 11,
-            "type": "einkaufsradar/add_to_list",
+            "type": "shopping_radar/add_to_list",
             "entry_id": entry.entry_id,
             "item_keys": ["spülmittel"],
         }
@@ -318,7 +318,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     await client.send_json(
         {
             "id": 12,
-            "type": "einkaufsradar/add_to_list",
+            "type": "shopping_radar/add_to_list",
             "entry_id": entry.entry_id,
             "item_keys": ["spülmittel"],
         }
@@ -338,7 +338,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     await hass.async_block_till_done()
 
     await client.send_json(
-        {"id": 13, "type": "einkaufsradar/get_state", "entry_id": entry.entry_id}
+        {"id": 13, "type": "shopping_radar/get_state", "entry_id": entry.entry_id}
     )
     st_res, _ = await _recv_until_id(client, 13)
     st_data = st_res["result"]
@@ -352,7 +352,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     await client.send_json(
         {
             "id": 14,
-            "type": "einkaufsradar/ai_suggest_merges",
+            "type": "shopping_radar/ai_suggest_merges",
             "entry_id": entry.entry_id,
             "ai_entity_id": "ai_task.ollama_lokal",
         }

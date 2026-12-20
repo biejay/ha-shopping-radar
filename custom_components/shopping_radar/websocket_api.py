@@ -1,4 +1,4 @@
-"""WebSocket API for the Einkaufsradar sidebar panel and Lovelace teaser card."""
+"""WebSocket API for the Shopping Radar sidebar panel and Lovelace teaser card."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def _serialize_entry_options(entry: Any) -> dict[str, Any]:
 
 
 def _loaded_entries(hass: HomeAssistant) -> list[Any]:
-    """Return all currently loaded Einkaufsradar config entries."""
+    """Return all currently loaded Shopping Radar config entries."""
     return list(hass.config_entries.async_loaded_entries(DOMAIN))
 
 
@@ -88,7 +88,7 @@ def _resolve_target_entry(
     *,
     allow_default: bool = False,
 ) -> Any | None:
-    """Validate and return a loaded Einkaufsradar ConfigEntry, or send a WS error."""
+    """Validate and return a loaded Shopping Radar ConfigEntry, or send a WS error."""
     if entry_id:
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
@@ -122,7 +122,7 @@ def _resolve_target_entry(
 
 
 def _serialize_entries_summary(hass: HomeAssistant) -> list[dict[str, Any]]:
-    """Build compact metadata list of all loaded Einkaufsradar entries for list switchers."""
+    """Build compact metadata list of all loaded Shopping Radar entries for list switchers."""
     out: list[dict[str, Any]] = []
     for entry in _loaded_entries(hass):
         snap = entry.runtime_data.coordinator.data
@@ -176,7 +176,7 @@ def _serialize_recent_purchases(entry: Any, limit: int = 200) -> list[dict[str, 
 
 @callback
 def async_register_websocket_commands(hass: HomeAssistant) -> None:
-    """Register all Einkaufsradar WebSocket commands once per Home Assistant instance."""
+    """Register all Shopping Radar WebSocket commands once per Home Assistant instance."""
     websocket_api.async_register_command(hass, ws_list_entries)
     websocket_api.async_register_command(hass, ws_get_state)
     websocket_api.async_register_command(hass, ws_subscribe)
@@ -196,7 +196,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/list_entries",
+        vol.Required("type"): "shopping_radar/list_entries",
     }
 )
 @callback
@@ -205,7 +205,7 @@ def ws_list_entries(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """List all loaded Einkaufsradar config entries."""
+    """List all loaded Shopping Radar config entries."""
     connection.send_result(
         msg["id"],
         {
@@ -217,7 +217,7 @@ def ws_list_entries(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/get_state",
+        vol.Required("type"): "shopping_radar/get_state",
         vol.Optional("entry_id"): vol.Any(str, None),
     }
 )
@@ -227,7 +227,7 @@ def ws_get_state(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Return full dashboard state for a selected (or default) Einkaufsradar entry."""
+    """Return full dashboard state for a selected (or default) Shopping Radar entry."""
     entries_summary = _serialize_entries_summary(hass)
     is_admin = bool(connection.user and connection.user.is_admin)
 
@@ -285,7 +285,7 @@ def ws_get_state(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/subscribe",
+        vol.Required("type"): "shopping_radar/subscribe",
     }
 )
 @callback
@@ -319,7 +319,7 @@ def ws_subscribe(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/add_to_list",
+        vol.Required("type"): "shopping_radar/add_to_list",
         vol.Required("entry_id"): str,
         vol.Required("item_keys"): [str],
         vol.Optional("quantity"): vol.Any(
@@ -345,7 +345,7 @@ async def ws_add_to_list(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/snooze_item",
+        vol.Required("type"): "shopping_radar/snooze_item",
         vol.Required("entry_id"): str,
         vol.Required("item_key"): str,
         vol.Required("days"): vol.Coerce(int),
@@ -367,7 +367,7 @@ async def ws_snooze_item(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/record_purchase",
+        vol.Required("type"): "shopping_radar/record_purchase",
         vol.Required("entry_id"): str,
         vol.Required("summary"): str,
         vol.Optional("purchase_date"): vol.Any(str, None),
@@ -410,7 +410,7 @@ async def ws_record_purchase(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/delete_purchase",
+        vol.Required("type"): "shopping_radar/delete_purchase",
         vol.Required("entry_id"): str,
         vol.Required("purchase_id"): str,
     }
@@ -431,7 +431,7 @@ async def ws_delete_purchase(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/undo_batch",
+        vol.Required("type"): "shopping_radar/undo_batch",
         vol.Required("entry_id"): str,
         vol.Required("batch_id"): str,
     }
@@ -453,7 +453,7 @@ async def ws_undo_batch(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/update_item",
+        vol.Required("type"): "shopping_radar/update_item",
         vol.Required("entry_id"): str,
         vol.Required("item_key"): str,
         vol.Optional("ignored"): bool,
@@ -481,7 +481,7 @@ async def ws_update_item(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/merge_items",
+        vol.Required("type"): "shopping_radar/merge_items",
         vol.Required("entry_id"): str,
         vol.Required("source_key"): str,
         vol.Required("target_key"): str,
@@ -508,7 +508,7 @@ async def ws_merge_items(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/unmerge_alias",
+        vol.Required("type"): "shopping_radar/unmerge_alias",
         vol.Required("entry_id"): str,
         vol.Required("alias_key"): str,
     }
@@ -530,7 +530,7 @@ async def ws_unmerge_alias(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/export_data",
+        vol.Required("type"): "shopping_radar/export_data",
         vol.Required("entry_id"): str,
     }
 )
@@ -550,7 +550,7 @@ def ws_export_data(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/import_data",
+        vol.Required("type"): "shopping_radar/import_data",
         vol.Required("entry_id"): str,
         vol.Required("payload"): dict,
     }
@@ -576,7 +576,7 @@ async def ws_import_data(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/update_options",
+        vol.Required("type"): "shopping_radar/update_options",
         vol.Required("entry_id"): str,
         vol.Optional(CONF_APPEND_SOURCE_TAG): bool,
         vol.Optional(CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE): bool,
@@ -635,7 +635,7 @@ async def ws_update_options(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "einkaufsradar/ai_suggest_merges",
+        vol.Required("type"): "shopping_radar/ai_suggest_merges",
         vol.Required("entry_id"): str,
         vol.Optional(CONF_AI_ENTITY_ID): vol.Any(str, None),
     }

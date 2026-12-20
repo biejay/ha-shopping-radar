@@ -1,10 +1,10 @@
 /**
- * Shopping Radar Full-Screen Sidebar Panel (<einkaufsradar-panel>)
+ * Shopping Radar Full-Screen Sidebar Panel (<shopping-radar-panel>)
  *
  * Security & Performance Guarantees:
  * - Zero dynamic innerHTML interpolation: all user/list strings rendered strictly via textContent.
  * - set hass() stores the reference without re-rendering on unrelated household state changes.
- * - Live updates driven exclusively by domain WebSocket subscription (einkaufsradar/subscribe).
+ * - Live updates driven exclusively by domain WebSocket subscription (shopping_radar/subscribe).
  * - Includes an interactive, non-destructive Demo Preview Mode (100% in-memory, 0 writes to HA).
  */
 
@@ -1282,7 +1282,7 @@ function materializeDemoState(universe, isAdmin = true) {
   };
 }
 
-class EinkaufsradarPanel extends HTMLElement {
+class ShoppingRadarPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -1433,7 +1433,7 @@ class EinkaufsradarPanel extends HTMLElement {
         () => {
           this._fetchState();
         },
-        { type: "einkaufsradar/subscribe" }
+        { type: "shopping_radar/subscribe" }
       );
     } catch (_err) {
       this._unsubWS = null;
@@ -1444,7 +1444,7 @@ class EinkaufsradarPanel extends HTMLElement {
     if (!this._hass) return;
     try {
       const data = await this._hass.callWS({
-        type: "einkaufsradar/get_state",
+        type: "shopping_radar/get_state",
         entry_id: this._selectedEntryId,
       });
       this._state = data;
@@ -1505,7 +1505,7 @@ class EinkaufsradarPanel extends HTMLElement {
     if (!this._hass || !this._selectedEntryId) return;
     try {
       const res = await this._hass.callWS({
-        type: "einkaufsradar/add_to_list",
+        type: "shopping_radar/add_to_list",
         entry_id: this._selectedEntryId,
         item_keys: keys,
       });
@@ -1543,7 +1543,7 @@ class EinkaufsradarPanel extends HTMLElement {
     if (!this._hass || !this._selectedEntryId) return;
     try {
       await this._hass.callWS({
-        type: "einkaufsradar/snooze_item",
+        type: "shopping_radar/snooze_item",
         entry_id: this._selectedEntryId,
         item_key: itemKey,
         days,
@@ -1972,7 +1972,7 @@ class EinkaufsradarPanel extends HTMLElement {
             if (!this._selectedEntryId) return;
             try {
               await this._hass.callWS({
-                type: "einkaufsradar/record_purchase",
+                type: "shopping_radar/record_purchase",
                 entry_id: this._selectedEntryId,
                 summary: val,
                 purchase_date: dateInput.value || null,
@@ -2045,7 +2045,7 @@ class EinkaufsradarPanel extends HTMLElement {
               }
               try {
                 await this._hass.callWS({
-                  type: "einkaufsradar/delete_purchase",
+                  type: "shopping_radar/delete_purchase",
                   entry_id: this._selectedEntryId,
                   purchase_id: p.id,
                 });
@@ -2097,7 +2097,7 @@ class EinkaufsradarPanel extends HTMLElement {
                           }
                           try {
                             await this._hass.callWS({
-                              type: "einkaufsradar/undo_batch",
+                              type: "shopping_radar/undo_batch",
                               entry_id: this._selectedEntryId,
                               batch_id: g.batch_id,
                             });
@@ -2136,7 +2136,7 @@ class EinkaufsradarPanel extends HTMLElement {
     if (!this._hass || !this._selectedEntryId) return;
     try {
       const res = await this._hass.callWS({
-        type: "einkaufsradar/update_options",
+        type: "shopping_radar/update_options",
         entry_id: this._selectedEntryId,
         ...patch,
       });
@@ -2180,7 +2180,7 @@ class EinkaufsradarPanel extends HTMLElement {
     this._render();
     try {
       const res = await this._hass.callWS({
-        type: "einkaufsradar/ai_suggest_merges",
+        type: "shopping_radar/ai_suggest_merges",
         entry_id: this._selectedEntryId,
         ai_entity_id: aiEntityId,
       });
@@ -2213,14 +2213,14 @@ class EinkaufsradarPanel extends HTMLElement {
     if (!this._hass || !this._selectedEntryId) return;
     try {
       await this._hass.callWS({
-        type: "einkaufsradar/merge_items",
+        type: "shopping_radar/merge_items",
         entry_id: this._selectedEntryId,
         source_key: sug.source_key,
         target_key: sug.target_key,
       });
       if (sug.suggested_name && sug.suggested_name !== sug.target_name) {
         await this._hass.callWS({
-          type: "einkaufsradar/update_item",
+          type: "shopping_radar/update_item",
           entry_id: this._selectedEntryId,
           item_key: sug.target_key,
           custom_display_name: sug.suggested_name,
@@ -2538,7 +2538,7 @@ class EinkaufsradarPanel extends HTMLElement {
           const txt = await file.text();
           const parsed = JSON.parse(txt);
           await this._hass.callWS({
-            type: "einkaufsradar/import_data",
+            type: "shopping_radar/import_data",
             entry_id: this._selectedEntryId,
             payload: parsed,
           });
@@ -2576,7 +2576,7 @@ class EinkaufsradarPanel extends HTMLElement {
                       purchases: st.purchases,
                     }
                   : await this._hass.callWS({
-                      type: "einkaufsradar/export_data",
+                      type: "shopping_radar/export_data",
                       entry_id: this._selectedEntryId,
                     });
                 const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -2767,7 +2767,7 @@ class EinkaufsradarPanel extends HTMLElement {
                       }
                       try {
                         await this._hass.callWS({
-                          type: "einkaufsradar/update_item",
+                          type: "shopping_radar/update_item",
                           entry_id: this._selectedEntryId,
                           item_key: fc.item_key,
                           custom_display_name: renameInput.value,
@@ -2799,7 +2799,7 @@ class EinkaufsradarPanel extends HTMLElement {
                       }
                       try {
                         await this._hass.callWS({
-                          type: "einkaufsradar/update_item",
+                          type: "shopping_radar/update_item",
                           entry_id: this._selectedEntryId,
                           item_key: fc.item_key,
                           ignored: !fc.ignored,
@@ -2854,7 +2854,7 @@ class EinkaufsradarPanel extends HTMLElement {
                             }
                             try {
                               await this._hass.callWS({
-                                type: "einkaufsradar/merge_items",
+                                type: "shopping_radar/merge_items",
                                 entry_id: this._selectedEntryId,
                                 source_key: fc.item_key,
                                 target_key: dst,
@@ -2899,7 +2899,7 @@ class EinkaufsradarPanel extends HTMLElement {
                                   return;
                                 }
                                 await this._hass.callWS({
-                                  type: "einkaufsradar/unmerge_alias",
+                                  type: "shopping_radar/unmerge_alias",
                                   entry_id: this._selectedEntryId,
                                   alias_key: ak,
                                 });
@@ -3252,6 +3252,6 @@ class EinkaufsradarPanel extends HTMLElement {
   }
 }
 
-if (!customElements.get("einkaufsradar-panel")) {
-  customElements.define("einkaufsradar-panel", EinkaufsradarPanel);
+if (!customElements.get("shopping-radar-panel")) {
+  customElements.define("shopping-radar-panel", ShoppingRadarPanel);
 }

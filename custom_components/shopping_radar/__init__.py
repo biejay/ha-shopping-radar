@@ -1,4 +1,4 @@
-"""The Einkaufsradar integration."""
+"""The Shopping Radar integration."""
 
 from __future__ import annotations
 
@@ -39,8 +39,8 @@ from .const import (
     VALID_PUSH_SCOPES,
     VERSION,
 )
-from .coordinator import EinkaufsradarCoordinator
-from .store import EinkaufsradarStore
+from .coordinator import ShoppingRadarCoordinator
+from .store import ShoppingRadarStore
 from .websocket_api import async_register_websocket_commands
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,17 +52,17 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 @dataclass
-class EinkaufsradarRuntimeData:
-    """Runtime objects attached to a loaded Einkaufsradar ConfigEntry."""
+class ShoppingRadarRuntimeData:
+    """Runtime objects attached to a loaded Shopping Radar ConfigEntry."""
 
-    store: EinkaufsradarStore
-    coordinator: EinkaufsradarCoordinator
-
-
-type EinkaufsradarConfigEntry = ConfigEntry[EinkaufsradarRuntimeData]
+    store: ShoppingRadarStore
+    coordinator: ShoppingRadarCoordinator
 
 
-def _resolve_service_entry(hass: HomeAssistant, entry_id: str | None) -> EinkaufsradarConfigEntry:
+type ShoppingRadarConfigEntry = ConfigEntry[ShoppingRadarRuntimeData]
+
+
+def _resolve_service_entry(hass: HomeAssistant, entry_id: str | None) -> ShoppingRadarConfigEntry:
     """Resolve target ConfigEntry for a domain service call."""
     if entry_id:
         entry = hass.config_entries.async_get_entry(entry_id)
@@ -201,7 +201,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         except RuntimeError:
             _LOGGER.debug("Static path %s already registered", STATIC_URL_BASE)
 
-        frontend.add_extra_js_url(hass, f"{STATIC_URL_BASE}/einkaufsradar-card.js?v={VERSION}")
+        frontend.add_extra_js_url(hass, f"{STATIC_URL_BASE}/shopping-radar-card.js?v={VERSION}")
         domain_state["static_registered"] = True
 
     if not domain_state["ws_registered"]:
@@ -215,13 +215,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def _async_options_updated(hass: HomeAssistant, entry: EinkaufsradarConfigEntry) -> None:
+async def _async_options_updated(hass: HomeAssistant, entry: ShoppingRadarConfigEntry) -> None:
     """Apply updated ConfigEntry options live without reloading the entry."""
     await entry.runtime_data.coordinator.async_handle_options_updated()
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry) -> bool:
-    """Set up Einkaufsradar from a config entry."""
+async def async_setup_entry(hass: HomeAssistant, entry: ShoppingRadarConfigEntry) -> bool:
+    """Set up Shopping Radar from a config entry."""
     domain_state = hass.data.setdefault(
         DOMAIN,
         {
@@ -232,15 +232,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry
         },
     )
 
-    store = EinkaufsradarStore(hass, entry.entry_id)
+    store = ShoppingRadarStore(hass, entry.entry_id)
     await store.async_load()
 
-    coordinator = EinkaufsradarCoordinator(hass, entry, store)
+    coordinator = ShoppingRadarCoordinator(hass, entry, store)
     await coordinator.async_config_entry_first_refresh()
     coordinator.async_setup_listeners()
     entry.async_on_unload(coordinator.async_remove_listeners)
 
-    entry.runtime_data = EinkaufsradarRuntimeData(
+    entry.runtime_data = ShoppingRadarRuntimeData(
         store=store,
         coordinator=coordinator,
     )
@@ -264,7 +264,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry
             webcomponent_name=PANEL_COMPONENT_NAME,
             sidebar_title=sidebar_title,
             sidebar_icon=PANEL_ICON,
-            module_url=f"{STATIC_URL_BASE}/einkaufsradar-panel.js?v={VERSION}",
+            module_url=f"{STATIC_URL_BASE}/shopping-radar-panel.js?v={VERSION}",
             embed_iframe=False,
             require_admin=False,
         )
@@ -274,7 +274,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: ShoppingRadarConfigEntry) -> bool:
     """Unload a config entry and remove the sidebar panel when the last entry unloads."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if not unload_ok:
@@ -295,8 +295,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntr
     return True
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: EinkaufsradarConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: ShoppingRadarConfigEntry) -> None:
     """Remove persistent storage file and any open repair issue when the entry is deleted."""
     ir.async_delete_issue(hass, DOMAIN, f"todo_entity_removed_{entry.entry_id}")
-    store = EinkaufsradarStore(hass, entry.entry_id)
+    store = ShoppingRadarStore(hass, entry.entry_id)
     await store.async_remove()

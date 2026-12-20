@@ -1,11 +1,11 @@
 # Shopping Radar (Smart Shopping Forecast for Home Assistant)
 
-[![Marketplace / HACS Custom](https://img.shields.io/badge/Home%20Assistant-Marketplace%20%2F%20HACS-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=biejay&repository=ha-einkaufsradar&category=integration)
+[![Marketplace / HACS Custom](https://img.shields.io/badge/Home%20Assistant-Marketplace%20%2F%20HACS-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=biejay&repository=ha-shopping-radar&category=integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **Shopping Radar** passively learns how often you buy your everyday groceries and household staples simply from **checking off items on your existing Home Assistant shopping / to-do list (`todo.*`)**—with zero barcode scanning, zero stock bookkeeping, and zero external receipt imports.
 
-It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfortable planning on desktop and the Home Assistant Companion App, plus an optional **compact Lovelace teaser card** (`custom:einkaufsradar-card`) and lean scalar sensors for automations.
+It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfortable planning on desktop and the Home Assistant Companion App, plus an optional **compact Lovelace teaser card** (`custom:shopping-radar-card`) and lean scalar sensors for automations.
 
 ---
 
@@ -23,7 +23,7 @@ It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfort
 
 ### Installation (Home Assistant 2026.11+ Marketplace & HACS 2026.3+)
 1. Open **Settings → Marketplace** (or **HACS** on Home Assistant 2026.3–2026.10).
-2. Add custom repository `https://github.com/biejay/ha-einkaufsradar` (Category: **Integration**) and click **Download**.
+2. Add custom repository `https://github.com/biejay/ha-shopping-radar` (Category: **Integration**) and click **Download**.
 3. **Restart Home Assistant**.
 4. Go to **Settings → Devices & Services → Add Integration → Shopping Radar** and select your `todo.*` shopping list.
 5. Open **Shopping Radar** directly from the left Home Assistant sidebar!
@@ -54,10 +54,10 @@ It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfort
 
 ### Installation über den Home Assistant Marketplace
 1. Öffne in Home Assistant **Einstellungen → Marketplace** (bzw. **HACS** unter HA 2026.3–2026.10).
-2. Füge das GitHub-Repository `https://github.com/biejay/ha-einkaufsradar` hinzu und lade **Shopping Radar** herunter.
+2. Füge das GitHub-Repository `https://github.com/biejay/ha-shopping-radar` hinzu und lade **Shopping Radar** herunter.
 3. Starte **Home Assistant neu**.
 4. Wähle unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → Shopping Radar** deine Einkaufsliste (`todo.*`) aus (für mehrere Listen wie *Supermarkt* und *Drogerie* einfach einen weiteren Eintrag anlegen – das Seitenleisten-Panel zeigt dann oben automatisch einen Listen-Umschalter).
-5. Optional: Füge auf deinem normalen Übersichtsdashboard die mitgelieferte Karte **`Shopping Radar`** (`custom:einkaufsradar-card`) über den visuellen Karten-Editor hinzu.
+5. Optional: Füge auf deinem normalen Übersichtsdashboard die mitgelieferte Karte **`Shopping Radar`** (`custom:shopping-radar-card`) über den visuellen Karten-Editor hinzu.
 
 ### Sensoren & Aktionen für Automationen
 Pro verknüpfter Einkaufsliste legt Shopping Radar drei schlanke Zähler-Sensoren an (ohne aufgeblähte Attribute in der Recorder-Datenbank):
@@ -66,10 +66,10 @@ Pro verknüpfter Einkaufsliste legt Shopping Radar drei schlanke Zähler-Sensore
 - `sensor.<liste>_tracked_products` – Anzahl aktiv gelernter Produkte
 
 Verfügbare Aktionen (Services):
-- `einkaufsradar.add_to_list` – Einzelnes Produkt mit Duplikatschutz auf die Einkaufsliste setzen
-- `einkaufsradar.push_due_items` – Alle fälligen Vorschläge (gefiltert nach Umfang und Mindest-Konfidenz) eintragen
-- `einkaufsradar.snooze_item` – Produktvorschlag für `N` Tage pausieren (`0` hebt die Pause auf)
-- `einkaufsradar.record_purchase` – Spontankauf manuell nachtragen
+- `shopping_radar.add_to_list` – Einzelnes Produkt mit Duplikatschutz auf die Einkaufsliste setzen
+- `shopping_radar.push_due_items` – Alle fälligen Vorschläge (gefiltert nach Umfang und Mindest-Konfidenz) eintragen
+- `shopping_radar.snooze_item` – Produktvorschlag für `N` Tage pausieren (`0` hebt die Pause auf)
+- `shopping_radar.record_purchase` – Spontankauf manuell nachtragen
 
 > **Transparenzhinweis zur Datenbasis:** Da Shopping Radar passiv aus deiner Einkaufsliste lernt, werden spontane Einkäufe im Laden, die vorher nicht auf der Liste standen, nicht automatisch erfasst (dadurch kann der geschätzte Zyklus länger ausfallen). Über **Verlauf → Kauf manuell nachtragen** kannst du solche Käufe jederzeit mit einem Klick ergänzen.
 

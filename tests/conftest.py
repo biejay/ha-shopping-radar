@@ -1,4 +1,4 @@
-"""Shared test fixtures for Einkaufsradar unit and Home Assistant integration tests."""
+"""Shared test fixtures for Shopping Radar unit and Home Assistant integration tests."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ pytest_plugins = ["pytest_homeassistant_custom_component"]
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(request: pytest.FixtureRequest) -> None:
-    """Enable loading custom_components/einkaufsradar in all HA tests."""
+    """Enable loading custom_components/shopping_radar in all HA tests."""
     if "hass" in request.fixturenames:
         request.getfixturevalue("enable_custom_integrations")
 

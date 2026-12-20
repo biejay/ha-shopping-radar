@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from custom_components.einkaufsradar.forecast import (
+from custom_components.shopping_radar.forecast import (
     ForecastOptions,
     compute_forecasts,
     round_half_up,

@@ -1,9 +1,9 @@
 /**
- * Shopping Radar Compact Lovelace Teaser Card (<einkaufsradar-card>)
+ * Shopping Radar Compact Lovelace Teaser Card (<shopping-radar-card>)
  *
  * Security & Performance:
  * - Zero dynamic innerHTML interpolation: all strings rendered via textContent.
- * - Subscribes to einkaufsradar/subscribe on connect, unsubscribes on disconnect.
+ * - Subscribes to shopping_radar/subscribe on connect, unsubscribes on disconnect.
  * - Includes visual editor support via static getConfigForm() with config_entry selector.
  */
 
@@ -119,7 +119,7 @@ function hc(tag, props, ...children) {
   return el;
 }
 
-class EinkaufsradarCard extends HTMLElement {
+class ShoppingRadarCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -135,7 +135,7 @@ class EinkaufsradarCard extends HTMLElement {
       schema: [
         {
           name: "entry_id",
-          selector: { config_entry: { integration: "einkaufsradar" } },
+          selector: { config_entry: { integration: "shopping_radar" } },
         },
         {
           name: "title",
@@ -210,7 +210,7 @@ class EinkaufsradarCard extends HTMLElement {
     try {
       this._unsub = await this._hass.connection.subscribeMessage(
         () => this._fetchData(),
-        { type: "einkaufsradar/subscribe" }
+        { type: "shopping_radar/subscribe" }
       );
     } catch (_e) {
       this._unsub = null;
@@ -221,7 +221,7 @@ class EinkaufsradarCard extends HTMLElement {
     if (!this._hass) return;
     try {
       this._state = await this._hass.callWS({
-        type: "einkaufsradar/get_state",
+        type: "shopping_radar/get_state",
         entry_id: this._config.entry_id || null,
       });
       this._render();
@@ -271,7 +271,7 @@ class EinkaufsradarCard extends HTMLElement {
           className: "open-panel-btn",
           type: "button",
           onClick: () => {
-            window.history.pushState(null, "", "/einkaufsradar");
+            window.history.pushState(null, "", "/shopping-radar");
             window.dispatchEvent(new CustomEvent("location-changed"));
           },
         },
@@ -314,7 +314,7 @@ class EinkaufsradarCard extends HTMLElement {
                   onClick: async () => {
                     if (!this._state?.selected_entry_id) return;
                     await this._hass.callWS({
-                      type: "einkaufsradar/add_to_list",
+                      type: "shopping_radar/add_to_list",
                       entry_id: this._state.selected_entry_id,
                       item_keys: [fc.item_key],
                     });
@@ -335,14 +335,14 @@ class EinkaufsradarCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("einkaufsradar-card")) {
-  customElements.define("einkaufsradar-card", EinkaufsradarCard);
+if (!customElements.get("shopping-radar-card")) {
+  customElements.define("shopping-radar-card", ShoppingRadarCard);
 }
 
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === "einkaufsradar-card")) {
+if (!window.customCards.some((c) => c.type === "shopping-radar-card")) {
   window.customCards.push({
-    type: "einkaufsradar-card",
+    type: "shopping-radar-card",
     name: "Shopping Radar",
     description: "Compact shopping suggestions card with link to full sidebar radar.",
     preview: true,

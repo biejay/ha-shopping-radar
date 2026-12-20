@@ -43,7 +43,7 @@ from .const import (
 )
 from .forecast import ForecastOptions, ItemForecast, compute_forecasts
 from .matching import find_matching_open_item, normalize_and_extract, resolve_canonical_key
-from .store import EinkaufsradarStore
+from .store import ShoppingRadarStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -318,14 +318,14 @@ def apply_snapshot_transition(
     }
 
 
-class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
+class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
     """Per-entry coordinator managing live to-do tracking, forecasts, and auto-push."""
 
     def __init__(
         self,
         hass: HomeAssistant,
         entry: ConfigEntry,
-        store: EinkaufsradarStore,
+        store: ShoppingRadarStore,
     ) -> None:
         super().__init__(
             hass,
@@ -372,11 +372,11 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
 
     @property
     def append_source_tag(self) -> bool:
-        """Return whether items added to todo.* should carry the 'von Einkaufsradar' suffix."""
+        """Return whether items added to todo.* should carry the 'von Shopping Radar' suffix."""
         return bool(self.entry.options.get(CONF_APPEND_SOURCE_TAG, DEFAULT_APPEND_SOURCE_TAG))
 
     def _format_outgoing_todo_item(self, display_name: str, quantity: int | None = None) -> str:
-        """Format outgoing item summary with optional quantity and 'von Einkaufsradar' tag."""
+        """Format outgoing item summary with optional quantity and 'von Shopping Radar' tag."""
         item_text = (
             f"{quantity}x {display_name}"
             if quantity is not None and quantity > 1

@@ -159,7 +159,7 @@ def validate_import_payload(payload: Any) -> dict[str, Any]:
     }
 
 
-class EinkaufsradarStore:
+class ShoppingRadarStore:
     """Wrapper around Home Assistant Store for runtime learning data."""
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:

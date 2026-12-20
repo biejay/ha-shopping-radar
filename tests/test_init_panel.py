@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 
-from custom_components.einkaufsradar.const import (
+from custom_components.shopping_radar.const import (
     CONF_TODO_ENTITY_ID,
     DOMAIN,
     PANEL_URL_PATH,

@@ -4,7 +4,7 @@ add_to_list:
       required: false
       selector:
         config_entry:
-          integration: einkaufsradar
+          integration: shopping_radar
     item_key:
       required: true
       example: "milch"
@@ -25,7 +25,7 @@ push_due_items:
       required: false
       selector:
         config_entry:
-          integration: einkaufsradar
+          integration: shopping_radar
     scope:
       required: false
       default: "due_or_overdue"
@@ -51,7 +51,7 @@ snooze_item:
       required: false
       selector:
         config_entry:
-          integration: einkaufsradar
+          integration: shopping_radar
     item_key:
       required: true
       example: "milch"
@@ -72,7 +72,7 @@ record_purchase:
       required: false
       selector:
         config_entry:
-          integration: einkaufsradar
+          integration: shopping_radar
     summary:
       required: true
       example: "Milch"

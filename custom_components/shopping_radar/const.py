@@ -1,15 +1,15 @@
-"""Constants for the Einkaufsradar integration."""
+"""Constants for the Shopping Radar integration."""
 
 from __future__ import annotations
 
 from typing import Final
 
-DOMAIN: Final[str] = "einkaufsradar"
-VERSION: Final[str] = "0.2.1"
+DOMAIN: Final[str] = "shopping_radar"
+VERSION: Final[str] = "0.3.0"
 
-STATIC_URL_BASE: Final[str] = "/einkaufsradar_static"
-PANEL_URL_PATH: Final[str] = "einkaufsradar"
-PANEL_COMPONENT_NAME: Final[str] = "einkaufsradar-panel"
+STATIC_URL_BASE: Final[str] = "/shopping_radar_static"
+PANEL_URL_PATH: Final[str] = "shopping-radar"
+PANEL_COMPONENT_NAME: Final[str] = "shopping-radar-panel"
 PANEL_ICON: Final[str] = "mdi:radar"
 PANEL_TITLE_DE: Final[str] = "Shopping Radar"
 PANEL_TITLE_EN: Final[str] = "Shopping Radar"

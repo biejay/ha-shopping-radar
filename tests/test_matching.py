@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.einkaufsradar.matching import (
+from custom_components.shopping_radar.matching import (
     find_matching_open_item,
     normalize_and_extract,
     resolve_canonical_key,

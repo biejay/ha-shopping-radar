@@ -1,4 +1,4 @@
-"""Tests for Einkaufsradar ConfigFlow and reload-free OptionsFlow."""
+"""Tests for Shopping Radar ConfigFlow and reload-free OptionsFlow."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.einkaufsradar.config_flow import (
+from custom_components.shopping_radar.config_flow import (
     DISAPPEARANCE_MODE_AUTO,
     DISAPPEARANCE_MODE_NO,
     DISAPPEARANCE_MODE_YES,
 )
-from custom_components.einkaufsradar.const import (
+from custom_components.shopping_radar.const import (
     CONF_AUTO_PUSH_ENABLED,
     CONF_AUTO_PUSH_MIN_CONFIDENCE,
     CONF_AUTO_PUSH_SCOPE,

@@ -1,4 +1,4 @@
-"""Config flow and options flow for Einkaufsradar."""
+"""Config flow and options flow for Shopping Radar."""
 
 from __future__ import annotations
 
@@ -150,8 +150,8 @@ def resolve_disappearance_mode(choice: Any, platform: str | None) -> bool:
     return platform in PLATFORMS_WITHOUT_COMPLETED_ITEMS
 
 
-class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Einkaufsradar."""
+class ShoppingRadarConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for Shopping Radar."""
 
     VERSION = 1
     MINOR_VERSION = 1
@@ -160,7 +160,7 @@ class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Return the options flow handler."""
-        return EinkaufsradarOptionsFlow()
+        return ShoppingRadarOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial setup step."""
@@ -232,8 +232,8 @@ class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
 
-class EinkaufsradarOptionsFlow(OptionsFlow):
-    """Handle Einkaufsradar options without triggering an entry reload."""
+class ShoppingRadarOptionsFlow(OptionsFlow):
+    """Handle Shopping Radar options without triggering an entry reload."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""

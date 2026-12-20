@@ -15,16 +15,16 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from custom_components.einkaufsradar.config_flow import (
+from custom_components.shopping_radar.config_flow import (
     DISAPPEARANCE_MODE_NO,
     DISAPPEARANCE_MODE_YES,
 )
-from custom_components.einkaufsradar.const import (
+from custom_components.shopping_radar.const import (
     CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
     CONF_TODO_ENTITY_ID,
     DOMAIN,
 )
-from custom_components.einkaufsradar.coordinator import apply_snapshot_transition
+from custom_components.shopping_radar.coordinator import apply_snapshot_transition
 
 
 async def _create_entry(

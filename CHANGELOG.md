@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.3.0 (2026-12-20)
+
+### Geändert (Breaking / Full Rename)
+- **Komplette technische Vereinheitlichung auf `shopping_radar` / `ha-shopping-radar`:**
+  - Repository-Name: `biejay/ha-shopping-radar`
+  - Integrations-Domain & Services: `shopping_radar` (`shopping_radar.add_to_list`, `shopping_radar.push_due_items`, `shopping_radar.snooze_item`, `shopping_radar.record_purchase`)
+  - Seitenleisten-URL & Web-Components: `/shopping-radar`, `<shopping-radar-panel>` und Lovelace-Card `custom:shopping-radar-card`
+  - GitHub-Actions-Workflows (`hassfest`, Marketplace/HACS-Validierung und `pytest`) direkt auf `main` aktiviert.
+
 ## v0.2.1 (2026-12-20)
 
 ### Geändert (Changed)
