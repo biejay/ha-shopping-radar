@@ -1,0 +1,489 @@
+"""WebSocket API for the Einkaufsradar sidebar panel and Lovelace teaser card."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+from .const import DOMAIN, SIGNAL_UPDATED
+from .matching import normalize_and_extract, resolve_canonical_key
+
+
+def _loaded_entries(hass: HomeAssistant) -> list[Any]:
+    """Return all currently loaded Einkaufsradar config entries."""
+    return list(hass.config_entries.async_loaded_entries(DOMAIN))
+
+
+def _resolve_target_entry(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg_id: int,
+    entry_id: str | None,
+) -> Any | None:
+    """Validate and return a loaded Einkaufsradar ConfigEntry, or send a WS error."""
+    if entry_id:
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
+            connection.send_error(
+                msg_id,
+                "entry_not_loaded",
+                "Einkaufsradar config entry not found or not loaded.",
+            )
+            return None
+        return entry
+
+    entries = _loaded_entries(hass)
+    if not entries:
+        connection.send_error(
+            msg_id,
+            "no_entries",
+            "No Einkaufsradar config entries are currently configured.",
+        )
+        return None
+    return entries[0]
+
+
+def _serialize_entries_summary(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Build compact metadata list of all loaded Einkaufsradar entries for list switchers."""
+    out: list[dict[str, Any]] = []
+    for entry in _loaded_entries(hass):
+        snap = entry.runtime_data.coordinator.data
+        out.append(
+            {
+                "entry_id": entry.entry_id,
+                "title": entry.title,
+                "todo_entity_id": snap.todo_entity_id,
+                "entity_available": snap.entity_available,
+                "overdue_count": snap.overdue_count,
+                "due_soon_count": snap.due_soon_count,
+                "tracked_count": snap.tracked_count,
+            }
+        )
+    return out
+
+
+def _serialize_recent_purchases(entry: Any, limit: int = 200) -> list[dict[str, Any]]:
+    """Return newest active purchases annotated with canonical key and display name."""
+    store = entry.runtime_data.store
+    snap = entry.runtime_data.coordinator.data
+    aliases = store.data.get("aliases", {})
+    display_by_key = {f.item_key: f.display_name for f in snap.forecasts}
+
+    active = [p for p in store.data.get("purchases", []) if p.get("status", "active") == "active"]
+    recent = list(reversed(active[-limit:]))
+
+    annotated: list[dict[str, Any]] = []
+    for p in recent:
+        parsed = normalize_and_extract(
+            str(p.get("raw_summary") or ""),
+            p.get("raw_description"),
+        )
+        canon = resolve_canonical_key(parsed.canonical_key, aliases)
+        annotated.append(
+            {
+                "id": p.get("id"),
+                "datum": p.get("datum"),
+                "recorded_at": p.get("recorded_at"),
+                "raw_summary": p.get("raw_summary"),
+                "raw_description": p.get("raw_description"),
+                "quantity": p.get("quantity", 1.0),
+                "batch_id": p.get("batch_id"),
+                "source": p.get("source", "auto"),
+                "item_key": canon,
+                "display_name": display_by_key.get(canon, parsed.clean_display),
+            }
+        )
+    return annotated
+
+
+@callback
+def async_register_websocket_commands(hass: HomeAssistant) -> None:
+    """Register all Einkaufsradar WebSocket commands once per Home Assistant instance."""
+    websocket_api.async_register_command(hass, ws_list_entries)
+    websocket_api.async_register_command(hass, ws_get_state)
+    websocket_api.async_register_command(hass, ws_subscribe)
+    websocket_api.async_register_command(hass, ws_add_to_list)
+    websocket_api.async_register_command(hass, ws_snooze_item)
+    websocket_api.async_register_command(hass, ws_record_purchase)
+    websocket_api.async_register_command(hass, ws_delete_purchase)
+    websocket_api.async_register_command(hass, ws_undo_batch)
+    websocket_api.async_register_command(hass, ws_update_item)
+    websocket_api.async_register_command(hass, ws_merge_items)
+    websocket_api.async_register_command(hass, ws_unmerge_alias)
+    websocket_api.async_register_command(hass, ws_export_data)
+    websocket_api.async_register_command(hass, ws_import_data)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/list_entries",
+    }
+)
+@callback
+def ws_list_entries(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """List all loaded Einkaufsradar config entries."""
+    connection.send_result(
+        msg["id"],
+        {
+            "entries": _serialize_entries_summary(hass),
+            "is_admin": bool(connection.user and connection.user.is_admin),
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/get_state",
+        vol.Optional("entry_id"): vol.Any(str, None),
+    }
+)
+@callback
+def ws_get_state(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return full dashboard state for a selected (or default) Einkaufsradar entry."""
+    entries_summary = _serialize_entries_summary(hass)
+    is_admin = bool(connection.user and connection.user.is_admin)
+
+    if not entries_summary:
+        connection.send_result(
+            msg["id"],
+            {
+                "entries": [],
+                "is_admin": is_admin,
+                "selected_entry_id": None,
+            },
+        )
+        return
+
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg.get("entry_id"))
+    if entry is None:
+        return
+
+    coord = entry.runtime_data.coordinator
+    store = entry.runtime_data.store
+    snap = coord.data
+
+    connection.send_result(
+        msg["id"],
+        {
+            "entries": entries_summary,
+            "is_admin": is_admin,
+            "selected_entry_id": entry.entry_id,
+            "title": snap.title,
+            "todo_entity_id": snap.todo_entity_id,
+            "entity_available": snap.entity_available,
+            "open_items_count": snap.open_items_count,
+            "disappearance_counts_as_purchase": coord.disappearance_counts_as_purchase,
+            "show_todoist_hint": snap.show_todoist_hint,
+            "counts": {
+                "overdue": snap.overdue_count,
+                "due_soon": snap.due_soon_count,
+                "ok": snap.ok_count,
+                "learning": snap.learning_count,
+                "tracked": snap.tracked_count,
+            },
+            "forecasts": [f.to_dict() for f in snap.forecasts],
+            "purchases": _serialize_recent_purchases(entry),
+            "aliases": dict(store.data.get("aliases", {})),
+            "events": list(reversed(store.data.get("events", [])[-25:])),
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/subscribe",
+    }
+)
+@callback
+def ws_subscribe(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """
+    Subscribe to domain-wide update events via Home Assistant dispatcher.
+
+    Binding to SIGNAL_UPDATED instead of a single Coordinator instance guarantees
+    that live panel subscriptions survive ConfigEntry reloads seamlessly.
+    """
+    sub_id = msg["id"]
+
+    @callback
+    def _forward_update(updated_entry_id: str | None = None) -> None:
+        connection.send_message(
+            websocket_api.event_message(
+                sub_id,
+                {"entry_id": updated_entry_id},
+            )
+        )
+
+    connection.subscriptions[sub_id] = async_dispatcher_connect(
+        hass, SIGNAL_UPDATED, _forward_update
+    )
+    connection.send_result(sub_id)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/add_to_list",
+        vol.Required("entry_id"): str,
+        vol.Required("item_keys"): [str],
+        vol.Optional("quantity"): vol.Any(vol.Coerce(int), None),
+    }
+)
+@websocket_api.async_response
+async def ws_add_to_list(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Add one or more suggested items to the linked todo.* list (all household users)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    result = await entry.runtime_data.coordinator.async_add_items_to_todo(
+        msg["item_keys"], quantity=msg.get("quantity")
+    )
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/snooze_item",
+        vol.Required("entry_id"): str,
+        vol.Required("item_key"): str,
+        vol.Required("days"): vol.Coerce(int),
+    }
+)
+@websocket_api.async_response
+async def ws_snooze_item(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Snooze (or unsnooze with days<=0) a product suggestion (all household users)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    until = await entry.runtime_data.coordinator.async_snooze_item(msg["item_key"], msg["days"])
+    connection.send_result(msg["id"], {"snoozed_until": until})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/record_purchase",
+        vol.Required("entry_id"): str,
+        vol.Required("summary"): str,
+        vol.Optional("purchase_date"): vol.Any(str, None),
+        vol.Optional("quantity", default=1.0): vol.Coerce(float),
+    }
+)
+@websocket_api.async_response
+async def ws_record_purchase(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Manually record an off-list or historical purchase (all household users)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+
+    parsed_date: date | None = None
+    if msg.get("purchase_date"):
+        try:
+            parsed_date = date.fromisoformat(str(msg["purchase_date"]).strip()[:10])
+        except ValueError:
+            connection.send_error(msg["id"], "invalid_date", "Purchase date must be YYYY-MM-DD.")
+            return
+
+    try:
+        record = await entry.runtime_data.coordinator.async_record_manual_purchase(
+            summary=msg["summary"],
+            purchase_date=parsed_date,
+            quantity=msg["quantity"],
+        )
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_input", str(err))
+        return
+
+    connection.send_result(msg["id"], {"purchase": record})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/delete_purchase",
+        vol.Required("entry_id"): str,
+        vol.Required("purchase_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_delete_purchase(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Delete a single purchase entry (all household users)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    deleted = await entry.runtime_data.coordinator.async_delete_purchase(msg["purchase_id"])
+    connection.send_result(msg["id"], {"deleted": deleted})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/undo_batch",
+        vol.Required("entry_id"): str,
+        vol.Required("batch_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_undo_batch(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Undo a multi-item purchase batch in one click (all household users)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    removed = await entry.runtime_data.coordinator.async_undo_batch(msg["batch_id"])
+    connection.send_result(msg["id"], {"removed_count": removed})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/update_item",
+        vol.Required("entry_id"): str,
+        vol.Required("item_key"): str,
+        vol.Optional("ignored"): bool,
+        vol.Optional("custom_display_name"): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+async def ws_update_item(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Update item settings such as ignored flag or custom display name (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    updated = await entry.runtime_data.coordinator.async_update_item_settings(
+        msg["item_key"],
+        ignored=msg.get("ignored"),
+        custom_display_name=msg.get("custom_display_name"),
+    )
+    connection.send_result(msg["id"], {"setting": updated})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/merge_items",
+        vol.Required("entry_id"): str,
+        vol.Required("source_key"): str,
+        vol.Required("target_key"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_merge_items(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Merge source_key into target_key via alias map (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    try:
+        await entry.runtime_data.coordinator.async_merge_items(msg["source_key"], msg["target_key"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_merge", str(err))
+        return
+    connection.send_result(msg["id"], {"merged": True})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/unmerge_alias",
+        vol.Required("entry_id"): str,
+        vol.Required("alias_key"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_unmerge_alias(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Remove an alias mapping (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    removed = await entry.runtime_data.coordinator.async_unmerge_alias(msg["alias_key"])
+    connection.send_result(msg["id"], {"removed": removed})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/export_data",
+        vol.Required("entry_id"): str,
+    }
+)
+@callback
+def ws_export_data(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Export portable JSON backup of purchases, aliases, and item settings (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    connection.send_result(msg["id"], entry.runtime_data.store.export_data())
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/import_data",
+        vol.Required("entry_id"): str,
+        vol.Required("payload"): dict,
+    }
+)
+@websocket_api.async_response
+async def ws_import_data(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Validate and import JSON backup (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    try:
+        counts = await entry.runtime_data.coordinator.async_import_backup(msg["payload"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_import", str(err))
+        return
+    connection.send_result(msg["id"], {"imported": counts})

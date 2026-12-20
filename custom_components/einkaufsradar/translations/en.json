@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect shopping list",
+        "description": "Select the Home Assistant to-do list that Einkaufsradar should monitor for checked-off items.",
+        "data": {
+          "todo_entity_id": "Shopping / To-do list",
+          "disappearance_counts_as_purchase": "Disappearing open items count as purchased (enable for Todoist or auto-clear lists)"
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "The selected to-do entity could not be found."
+    },
+    "abort": {
+      "already_configured": "This shopping list is already configured in Einkaufsradar."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einkaufsradar options",
+        "description": "Adjust purchase tracking, forecast thresholds, and optional daily auto-push behavior.",
+        "data": {
+          "disappearance_counts_as_purchase": "Disappearing open items count as purchased (Todoist / auto-clear mode)",
+          "auto_push_enabled": "Automatically add due items back to the shopping list once per day",
+          "auto_push_scope": "Auto-push trigger scope",
+          "auto_push_min_confidence": "Minimum confidence required for auto-push",
+          "max_due_soon_days": "Maximum due-soon preview window (days)",
+          "max_missed_cycles": "Mark items inactive after N missed cycles",
+          "max_iqr_ratio": "Maximum spread ratio (IQR / median) before marking erratic",
+          "quantity_factor_enabled": "Stretch next due date when a larger quantity is bought"
+        }
+      }
+    }
+  },
+  "selector": {
+    "auto_push_scope": {
+      "options": {
+        "overdue": "Overdue items only",
+        "due_or_overdue": "Due today or overdue",
+        "overdue_and_due_soon": "Overdue and due soon"
+      }
+    },
+    "auto_push_min_confidence": {
+      "options": {
+        "low": "Low (3+ purchase days)",
+        "medium": "Medium (4+ purchase days)",
+        "high": "High (8+ purchase days)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "overdue_items": {
+        "name": "Overdue items"
+      },
+      "due_soon_items": {
+        "name": "Due soon items"
+      },
+      "tracked_products": {
+        "name": "Tracked products"
+      }
+    }
+  },
+  "services": {
+    "add_to_list": {
+      "name": "Add product to shopping list",
+      "description": "Add a tracked product back onto the monitored to-do list with duplicate protection.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar entry",
+          "description": "Target Einkaufsradar configuration entry (defaults to the first loaded list)."
+        },
+        "item_key": {
+          "name": "Product key",
+          "description": "Canonical item key of the tracked product."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Optional item multiplier to prefix."
+        }
+      }
+    },
+    "push_due_items": {
+      "name": "Push due suggestions to shopping list",
+      "description": "Push all currently eligible due or overdue items onto the monitored to-do list.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar entry",
+          "description": "Target Einkaufsradar configuration entry."
+        },
+        "scope": {
+          "name": "Scope",
+          "description": "Which forecast statuses should be pushed."
+        },
+        "min_confidence": {
+          "name": "Minimum confidence",
+          "description": "Minimum learned confidence tier required."
+        }
+      }
+    },
+    "snooze_item": {
+      "name": "Snooze product suggestion",
+      "description": "Temporarily pause suggestions for a product for a number of days without altering purchase history.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar entry",
+          "description": "Target Einkaufsradar configuration entry."
+        },
+        "item_key": {
+          "name": "Product key",
+          "description": "Canonical item key of the product to snooze."
+        },
+        "days": {
+          "name": "Days",
+          "description": "Number of days to snooze (set 0 to clear snooze)."
+        }
+      }
+    },
+    "record_purchase": {
+      "name": "Record manual purchase",
+      "description": "Manually record an off-list or historical purchase.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar entry",
+          "description": "Target Einkaufsradar configuration entry."
+        },
+        "summary": {
+          "name": "Product name",
+          "description": "Name of the purchased product (may include quantity like 2x Milk)."
+        },
+        "purchase_date": {
+          "name": "Purchase date",
+          "description": "Optional date of the purchase (defaults to today)."
+        },
+        "quantity": {
+          "name": "Quantity",
+          "description": "Purchased quantity multiplier."
+        }
+      }
+    }
+  }
+}

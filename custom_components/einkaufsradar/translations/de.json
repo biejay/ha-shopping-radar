@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Einkaufsliste verbinden",
+        "description": "Wähle die Home-Assistant-Einkaufsliste (To-do-Liste), bei der abgehakte Artikel automatisch als Einkauf gelernt werden sollen.",
+        "data": {
+          "todo_entity_id": "Einkaufs- / To-do-Liste",
+          "disappearance_counts_as_purchase": "Verschwindende offene Einträge zählen als gekauft (für Todoist oder Listen mit Sofort-Bereinigung)"
+        }
+      }
+    },
+    "error": {
+      "entity_not_found": "Die gewählte To-do-Liste wurde nicht gefunden."
+    },
+    "abort": {
+      "already_configured": "Diese Einkaufsliste ist bereits in Einkaufsradar eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einkaufsradar-Optionen",
+        "description": "Passe die Kauf-Erkennung, Prognose-Schwellen und das optionale automatische Eintragen an.",
+        "data": {
+          "disappearance_counts_as_purchase": "Verschwindende offene Einträge zählen als gekauft (Todoist- / Auto-Clear-Modus)",
+          "auto_push_enabled": "Fällige Artikel einmal täglich automatisch auf die Einkaufsliste setzen",
+          "auto_push_scope": "Umfang für automatisches Eintragen",
+          "auto_push_min_confidence": "Mindest-Konfidenz für automatisches Eintragen",
+          "max_due_soon_days": "Maximales Vorwarnfenster für Bald fällig (Tage)",
+          "max_missed_cycles": "Artikel nach N verpassten Zyklen als inaktiv einstufen",
+          "max_iqr_ratio": "Maximale Streuung (IQR / Median) vor Einstufung als unregelmäßig",
+          "quantity_factor_enabled": "Nächste Fälligkeit bei größeren Kaufmengen strecken"
+        }
+      }
+    }
+  },
+  "selector": {
+    "auto_push_scope": {
+      "options": {
+        "overdue": "Nur überfällige Artikel",
+        "due_or_overdue": "Heute fällig oder überfällig",
+        "overdue_and_due_soon": "Überfällig und bald fällig"
+      }
+    },
+    "auto_push_min_confidence": {
+      "options": {
+        "low": "Gering (ab 3 Kauftagen)",
+        "medium": "Mittel (ab 4 Kauftagen)",
+        "high": "Hoch (ab 8 Kauftagen)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "overdue_items": {
+        "name": "Überfällige Artikel"
+      },
+      "due_soon_items": {
+        "name": "Bald fällige Artikel"
+      },
+      "tracked_products": {
+        "name": "Gelernte Produkte"
+      }
+    }
+  },
+  "services": {
+    "add_to_list": {
+      "name": "Produkt auf Einkaufsliste setzen",
+      "description": "Setzt ein gelerntes Produkt mit Duplikatschutz auf die verknüpfte Einkaufsliste.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar-Eintrag",
+          "description": "Ziel-Konfigurationseintrag (Standard: erste eingerichtete Liste)."
+        },
+        "item_key": {
+          "name": "Produktschlüssel",
+          "description": "Kanonischer Schlüssel des gelernten Produkts."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Optionale Stückzahl."
+        }
+      }
+    },
+    "push_due_items": {
+      "name": "Fällige Vorschläge auf Einkaufsliste setzen",
+      "description": "Überträgt alle aktuell fälligen oder überfälligen Vorschläge auf die Einkaufsliste.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar-Eintrag",
+          "description": "Ziel-Konfigurationseintrag."
+        },
+        "scope": {
+          "name": "Umfang",
+          "description": "Welche Fälligkeitsstufen eingetragen werden sollen."
+        },
+        "min_confidence": {
+          "name": "Mindest-Konfidenz",
+          "description": "Mindestens erforderliche Konfidenzstufe."
+        }
+      }
+    },
+    "snooze_item": {
+      "name": "Produktvorschlag pausieren (Snooze)",
+      "description": "Stellt Vorschläge für ein Produkt für einige Tage zurück, ohne die Kaufhistorie zu verändern.",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar-Eintrag",
+          "description": "Ziel-Konfigurationseintrag."
+        },
+        "item_key": {
+          "name": "Produktschlüssel",
+          "description": "Kanonischer Schlüssel des Produkts."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Anzahl der Tage zum Pausieren (0 hebt die Pause auf)."
+        }
+      }
+    },
+    "record_purchase": {
+      "name": "Kauf manuell nachtragen",
+      "description": "Erfasst einen Kauf manuell (z. B. Spontankauf ohne vorherigen Listeneintrag).",
+      "fields": {
+        "entry_id": {
+          "name": "Einkaufsradar-Eintrag",
+          "description": "Ziel-Konfigurationseintrag."
+        },
+        "summary": {
+          "name": "Produktname",
+          "description": "Name des gekauften Artikels (optional mit Menge wie 2x Milch)."
+        },
+        "purchase_date": {
+          "name": "Kaufdatum",
+          "description": "Optionales Datum des Kaufs (Standard: heute)."
+        },
+        "quantity": {
+          "name": "Menge",
+          "description": "Gekaufte Menge."
+        }
+      }
+    }
+  }
+}

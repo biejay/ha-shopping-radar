@@ -1,0 +1,70 @@
+"""Constants for the Einkaufsradar integration."""
+
+from __future__ import annotations
+
+from typing import Final
+
+DOMAIN: Final[str] = "einkaufsradar"
+VERSION: Final[str] = "0.1.0"
+
+STATIC_URL_BASE: Final[str] = "/einkaufsradar_static"
+PANEL_URL_PATH: Final[str] = "einkaufsradar"
+PANEL_COMPONENT_NAME: Final[str] = "einkaufsradar-panel"
+PANEL_ICON: Final[str] = "mdi:radar"
+PANEL_TITLE_DE: Final[str] = "Einkaufsradar"
+PANEL_TITLE_EN: Final[str] = "Shopping Radar"
+
+SIGNAL_UPDATED: Final[str] = f"{DOMAIN}_updated"
+
+STORAGE_VERSION: Final[int] = 1
+STORAGE_MINOR_VERSION: Final[int] = 1
+
+# Config Entry Data keys
+CONF_TODO_ENTITY_ID: Final[str] = "todo_entity_id"
+CONF_ENTITY_REGISTRY_ID: Final[str] = "entity_registry_id"
+
+# Config Entry Options keys
+CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE: Final[str] = "disappearance_counts_as_purchase"
+CONF_AUTO_PUSH_ENABLED: Final[str] = "auto_push_enabled"
+CONF_AUTO_PUSH_SCOPE: Final[str] = "auto_push_scope"
+CONF_AUTO_PUSH_MIN_CONFIDENCE: Final[str] = "auto_push_min_confidence"
+CONF_MAX_DUE_SOON_DAYS: Final[str] = "max_due_soon_days"
+CONF_MAX_MISSED_CYCLES: Final[str] = "max_missed_cycles"
+CONF_MAX_IQR_RATIO: Final[str] = "max_iqr_ratio"
+CONF_QUANTITY_FACTOR_ENABLED: Final[str] = "quantity_factor_enabled"
+
+# Option defaults
+DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE: Final[bool] = False
+DEFAULT_AUTO_PUSH_ENABLED: Final[bool] = False
+DEFAULT_AUTO_PUSH_SCOPE: Final[str] = "due_or_overdue"
+DEFAULT_AUTO_PUSH_MIN_CONFIDENCE: Final[str] = "medium"
+DEFAULT_MAX_DUE_SOON_DAYS: Final[int] = 5
+DEFAULT_MAX_MISSED_CYCLES: Final[float] = 3.5
+DEFAULT_MAX_IQR_RATIO: Final[float] = 1.5
+DEFAULT_QUANTITY_FACTOR_ENABLED: Final[bool] = True
+
+# Fixed engine constants
+UNDO_WINDOW_SECONDS: Final[int] = 600  # 10 minutes
+SNAPSHOT_RETENTION_DAYS: Final[int] = 30
+BULK_UNKNOWN_COMPLETED_MIN_COUNT: Final[int] = 5
+BULK_UNKNOWN_COMPLETED_MIN_RATIO: Final[float] = 0.30
+ONE_OFF_AGING_DAYS: Final[int] = 60
+MIN_CYCLE_DAYS: Final[float] = 2.0
+TWO_PURCHASE_MAX_INACTIVE_DAYS: Final[int] = 365
+MIN_INACTIVE_DAYS_FLOOR: Final[float] = 14.0
+QUANTITY_STRETCH_DAMPENING: Final[float] = 0.5
+QUANTITY_STRETCH_MAX: Final[float] = 2.0
+
+VALID_PUSH_SCOPES: Final[tuple[str, ...]] = (
+    "overdue",
+    "due_or_overdue",
+    "overdue_and_due_soon",
+)
+VALID_CONFIDENCE_TIERS: Final[tuple[str, ...]] = ("low", "medium", "high")
+CONFIDENCE_RANK: Final[dict[str, int]] = {"low": 1, "medium": 2, "high": 3}
+
+# Service names
+SERVICE_ADD_TO_LIST: Final[str] = "add_to_list"
+SERVICE_PUSH_DUE_ITEMS: Final[str] = "push_due_items"
+SERVICE_SNOOZE_ITEM: Final[str] = "snooze_item"
+SERVICE_RECORD_PURCHASE: Final[str] = "record_purchase"
