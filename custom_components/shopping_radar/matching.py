@@ -409,6 +409,15 @@ def normalize_and_extract(summary: str, description: str | None = None) -> Parse
     )
 
 
+def ignored_label_words(text: str) -> list[str]:
+    """Label words (bio, frisch, ...) that normalize_and_extract drops when matching ``text``."""
+    words = [w.strip(".,;:-_/()[]") for w in re.split(r"[\s\-]+", text or "")]
+    words = [w for w in words if w]
+    removed = [w for w in words if w.lower() in _LABEL_STOPWORDS]
+    # An all-label name keeps its words (same rule as in normalize_and_extract).
+    return removed if len(removed) < len(words) else []
+
+
 def resolve_canonical_key(canonical_key: str, aliases: dict[str, str] | None = None) -> str:
     """Resolve user-merged aliases transitively with cycle protection."""
     if not aliases or canonical_key not in aliases:

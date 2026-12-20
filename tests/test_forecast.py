@@ -165,3 +165,130 @@ def test_quantity_stretch_snooze_and_cycle_proportional_cooldown() -> None:
         now_utc=datetime(2026, 12, 18, 12, 0, tzinfo=UTC),
     )[0]
     assert fc_cd.in_cooldown is True
+
+
+# --------------------------------------------------------------------------------------
+# Long-pause filter (ignore_long_gaps)
+# --------------------------------------------------------------------------------------
+
+
+def _series(summary: str, start: date, gaps: list[int]) -> list[dict[str, object]]:
+    from datetime import timedelta
+
+    day = start
+    out = [_purchase(summary, day.isoformat())]
+    for g in gaps:
+        day = day + timedelta(days=g)
+        out.append(_purchase(summary, day.isoformat()))
+    return out
+
+
+def test_gap_filter_split_helper() -> None:
+    """Pauses: > 365 d, or > max(60, 4 x median of the other intervals)."""
+    from custom_components.shopping_radar.forecast import split_long_gaps
+
+    assert split_long_gaps([7.0, 900.0]) == ([7.0], 1)
+    assert split_long_gaps([900.0]) == ([], 1)
+    assert split_long_gaps([7.0, 7.0, 200.0, 7.0]) == ([7.0, 7.0, 7.0], 1)
+    # long-cycle article (detergent, 90-120 days) is NOT a pause
+    assert split_long_gaps([90.0, 120.0, 100.0, 110.0]) == ([90.0, 120.0, 100.0, 110.0], 0)
+    # below the 60-day floor nothing counts as a pause, even if > 4x the median
+    assert split_long_gaps([7.0, 7.0, 40.0]) == ([7.0, 7.0, 40.0], 0)
+    assert split_long_gaps([]) == ([], 0)
+
+
+def test_gap_filter_cycle_ignores_pause_and_reports_it() -> None:
+    """[7, 900] -> cycle 7 (not 453), one ignored pause, purchase days unchanged."""
+    today = date(2026, 12, 20)
+    purchases = _series("Milch", date(2023, 1, 1), [7, 900])
+    on = compute_forecasts(purchases, None, None, None, ForecastOptions(), today=today)[0]
+    off = compute_forecasts(
+        purchases, None, None, None, ForecastOptions(ignore_long_gaps=False), today=today
+    )[0]
+    assert on.cycle_median == 7.0
+    assert on.ignored_gaps == 1
+    assert on.purchase_days == 3
+    assert on.confidence == off.confidence == "low"
+    assert off.ignored_gaps == 0
+    assert off.cycle_median == 453.5
+
+
+def test_gap_filter_only_pause_behaves_like_single_purchase() -> None:
+    """Only [900] -> no cycle at all: learning / one_off by days since last."""
+    purchases = _series("Kaffee", date(2022, 1, 1), [900])
+    recent = compute_forecasts(
+        purchases, None, None, None, ForecastOptions(), today=date(2024, 6, 20)
+    )[0]
+    assert recent.status == "learning"
+    assert recent.cycle_median is None and recent.next_due is None
+    assert recent.ignored_gaps == 1 and recent.purchase_days == 2
+    old = compute_forecasts(
+        purchases, None, None, None, ForecastOptions(), today=date(2026, 12, 20)
+    )[0]
+    assert old.status == "one_off"
+
+
+def test_gap_filter_series_without_pause_is_identical_to_before() -> None:
+    """Regression guard: without a pause the filter must not change any forecast field."""
+    today = date(2026, 12, 20)
+    series = {
+        "Milch": [7, 7, 8, 6, 7, 7, 9, 7],
+        "Waschmittel": [90, 120, 100, 110, 95],
+        "Salz": [30, 45, 60],
+        "Reis": [14, 15, 13, 16, 14, 14],
+        "Zahnpasta": [55, 60],
+        "Brot": [3, 4, 3, 3, 4, 3, 5],
+    }
+    purchases: list[dict[str, object]] = []
+    for name, gaps in series.items():
+        purchases += _series(name, date(2025, 10, 1) if name == "Brot" else date(2024, 3, 1), gaps)
+    on = compute_forecasts(purchases, None, None, None, ForecastOptions(), today=today)
+    off = compute_forecasts(
+        purchases, None, None, None, ForecastOptions(ignore_long_gaps=False), today=today
+    )
+    assert [f.to_dict() for f in on] == [f.to_dict() for f in off]
+    assert all(f.ignored_gaps == 0 for f in on)
+
+
+def test_gap_filter_switch_off_restores_old_behaviour() -> None:
+    """With the option off an old import pause skews the cycle exactly like before."""
+    purchases = _series("Tee", date(2023, 1, 1), [10, 10, 10, 500])
+    today = date(2026, 12, 20)
+    on = compute_forecasts(purchases, None, None, None, ForecastOptions(), today=today)[0]
+    off = compute_forecasts(
+        purchases, None, None, None, ForecastOptions(ignore_long_gaps=False), today=today
+    )[0]
+    assert on.cycle_median == 10.0 and on.ignored_gaps == 1
+    assert off.cycle_median == 10.0 and off.ignored_gaps == 0
+    assert off.iqr != on.iqr  # pause still inflated the spread
+
+
+def test_gap_filter_does_not_defeat_cold_start_protection() -> None:
+    """A pause must not make a thin history look trustworthy (n=2 cap, confidence, auto-push)."""
+    from custom_components.shopping_radar.coordinator import is_push_candidate
+
+    today = date(2026, 12, 20)
+    opts = ForecastOptions()
+
+    # one real interval + an old purchase before a long pause -> still "n=2": capped at due_soon
+    one = [_purchase("Milch", d) for d in ("2024-01-01", "2026-12-01", "2026-12-08")]
+    fc = compute_forecasts(one, None, None, None, opts, today=today)[0]
+    ref = compute_forecasts(one[1:], None, None, None, opts, today=today)[0]
+    assert fc.purchase_days == 3 and fc.effective_purchase_days == 2
+    assert fc.status == ref.status == "due_soon"
+    assert fc.confidence == ref.confidence == "low"
+    assert not is_push_candidate(fc, scope="overdue_and_due_soon", min_confidence="low")
+
+    # two real intervals around an old pause -> only 3 effective days: low, not medium
+    two = [
+        _purchase("Milch", d) for d in ("2024-01-01", "2024-01-08", "2026-12-01", "2026-12-08")
+    ]
+    fc2 = compute_forecasts(two, None, None, None, opts, today=today)[0]
+    assert fc2.purchase_days == 4 and fc2.effective_purchase_days == 3
+    assert fc2.confidence == "low"
+
+    # without a pause nothing changes: effective == purchase days
+    plain = [_purchase("Milch", f"2026-11-{d:02d}") for d in (1, 8, 15, 22)]
+    fc3 = compute_forecasts(plain, None, None, None, opts, today=today)[0]
+    assert fc3.effective_purchase_days == fc3.purchase_days == 4
+    assert fc3.confidence == "medium"

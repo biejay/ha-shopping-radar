@@ -31,6 +31,7 @@
           "max_missed_cycles": "Mark items inactive after N missed cycles",
           "max_iqr_ratio": "Maximum spread ratio (IQR / median) before marking erratic",
           "quantity_factor_enabled": "Stretch next due date when a larger quantity is bought",
+          "ignore_long_gaps": "Ignore long pauses between purchases when learning the cycle",
           "append_source_tag": "Append “(from Shopping Radar)” when adding items to the shopping list"
         }
       }

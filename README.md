@@ -3,7 +3,7 @@
 [![Marketplace / HACS Custom](https://img.shields.io/badge/Home%20Assistant-Marketplace%20%2F%20HACS-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=biejay&repository=ha-shopping-radar&category=integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Shopping Radar** passively learns how often you buy your everyday groceries and household staples simply from **checking off items on your existing Home Assistant shopping / to-do list (`todo.*`)**—with zero barcode scanning, zero stock bookkeeping, and zero external receipt imports.
+**Shopping Radar** passively learns how often you buy your everyday groceries and household staples simply from **checking off items on your existing Home Assistant shopping / to-do list (`todo.*`)**—with zero barcode scanning and zero stock bookkeeping. Optionally, you can import old shopping lists or receipt exports from any CSV file (see below).
 
 It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfortable planning on desktop and the Home Assistant Companion App, plus an optional **compact Lovelace teaser card** (`custom:shopping-radar-card`) and lean scalar sensors for automations.
 
@@ -20,6 +20,9 @@ It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfor
   - **3+ / 4+ / 8+ purchase days**: *Low*, *Medium*, and *High* confidence tiers.
 - **Unified DE/EN Plural & Quantity Matching**: Understands `Gurke`/`Gurken`, `Ei`/`Eier`, `Tomato`/`Tomatoes`, `2x Milk`, `2 Milk`, `Milk (2)`, and Bring! `description` quantities while keeping `Vegane Butter` ≠ `Butter` and `Brot hell` ≠ `Brot dunkel` strictly separate.
 - **Full-Screen Sidebar Panel + Compact Card**: Visual cycle progress bars, multi-select bulk push to shopping list, `+3d` / `+7d` snooze ("still in stock"), 10-minute accidental check-off undo, 1-click batch undo, manual off-list purchase entry, product merge (aliases), a dedicated **⚙️ Settings** tab (with optional `(from Shopping Radar)` item suffix, JSON backup export/import, and **on-demand Local AI product grouping** via Home Assistant `ai_task.*` / `conversation.*` entities like Ollama), and a **1-click interactive Demo Preview Mode** (`✨ Demo preview`).
+- **CSV Import with Column Selection**: Under *Settings → CSV import* upload any CSV (old shopping lists, receipt exports). Pick the date, article and optional quantity column (plus an optional filter column such as store), check the preview with skipped rows highlighted in red, deselect articles like deposit or bags, and import. Purchases are **added** to the selected list, never replaced; same article on the same day is skipped as a duplicate; the whole import can be undone in one click. Handles `;`/`,`/tab, UTF-8 and Windows-1252, many date formats and the column mapping is remembered. Admin only; `.xlsx` must be saved as CSV first.
+- **Long Pauses Ignored**: Very long gaps between purchases (e.g. a product not bought for a year) are excluded when learning the cycle (option *Ignore long pauses*, on by default).
+- **Visible Auto-Merging**: Spellings that are combined automatically (e.g. `Bio Bananen` → `Bananen`) are now shown in item details, after manual entry, in the history and in the AI check.
 
 ### Installation (Home Assistant 2026.11+ Marketplace & HACS 2026.3+)
 1. Open **Settings → Marketplace** (or **HACS** on Home Assistant 2026.3–2026.10).
@@ -51,6 +54,9 @@ It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfor
    - **Zusatz „(von Shopping Radar)“**: Auf Wunsch hängt Shopping Radar beim Setzen auf die Einkaufsliste automatisch `(von Shopping Radar)` an den Artikelnamen an – und erkennt ihn beim späteren Abhaken trotzdem duplikatfrei als denselben Artikel.
    - **🤖 Lokale KI (z. B. Ollama über Home Assistant)**: Über jede in Home Assistant verknüpfte `ai_task.*`- oder `conversation.*`-Entität kannst du deine Produktliste bei Bedarf auf Tippfehler, Abkürzungen und Synonyme prüfen und Vorschläge mit einem Klick zusammenführen.
    - **✨ Demo-Ansicht**: Neue Nutzer können jederzeit interaktiv mit realistischen Beispieldaten (inklusive KI-Vorschlag und Einstellungen) ausprobieren, wie das Dashboard nach einigen Wochen Nutzung aussieht – komplett ohne die eigene Datenbank oder Einkaufsliste zu verändern.
+5. **CSV-Import mit Spaltenauswahl** (⚙️ Einstellungen → CSV-Import): Lade eine beliebige CSV (alte Einkaufslisten, Kassenbon-Exporte) hoch und wähle Datum-, Artikel- und optional Mengen-Spalte (plus optional eine Filter-Spalte, z. B. Geschäft). Die Vorschau zeigt übersprungene Zeilen rot mit Grund; Artikel wie Pfand oder Tragetasche kannst du abwählen. Käufe werden der gewählten Liste **hinzugefügt** (nie ersetzt), gleicher Artikel am selben Tag gilt als Duplikat, und der ganze Import lässt sich mit einem Klick rückgängig machen. Unterstützt `;`, `,` und Tabulator, UTF-8 und Windows-1252; die Zuordnung wird gemerkt. Nur für Admins; `.xlsx` bitte zuerst als CSV speichern.
+6. **Lange Pausen ignorieren**: Sehr lange Lücken zwischen zwei Käufen (z. B. ein Jahr nicht gekauft) fließen nicht in den gelernten Zyklus ein (Option, standardmäßig an).
+7. **Automatisches Zusammenfassen sichtbar**: Schreibweisen wie `Bio Bananen` und `Bananen` werden automatisch zusammengezählt – das siehst du jetzt in den Produktdetails, nach dem manuellen Nachtragen, im Verlauf und bei der KI-Prüfung.
 
 ### Installation über den Home Assistant Marketplace
 1. Öffne in Home Assistant **Einstellungen → Marketplace** (bzw. **HACS** unter HA 2026.3–2026.10).

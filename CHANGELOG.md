@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.4.0 (2026-12-20)
+
+### Neu (Added)
+- **CSV-Import mit Spaltenauswahl** (⚙️ Einstellungen → CSV-Import, nur Admins): Beliebige CSV hochladen, Spaltennamen erscheinen sofort im Browser. Datum und Artikel wählen, Menge optional (leer = 1), optional eine **Filter-Spalte** mit Wert-Häkchen (z. B. Geschäft). Kopfzeile ja/nein, Datumsformat automatisch erkannt (änderbar, Warnung bei Tag/Monat-Mehrdeutigkeit), „Nur ab Datum“, Trennzeichen und Kodierung (UTF-8 / Windows-1252) automatisch oder manuell. Die Vorschau zeigt Beispielzeilen und übersprungene Zeilen rot mit Grund; Artikel (z. B. Pfand, Tragetasche, Summe vorab abgewählt) lassen sich einzeln abwählen. Die Ziel-Liste steht prominent im Dialog. Die Zuordnung wird gemerkt.
+- Käufe werden **hinzugefügt, nie ersetzt**; gleicher Artikel am selben Tag wird als Duplikat übersprungen; der gesamte Import lässt sich rückgängig machen (Ergebniskarte und Verlauf). Die Ergebniskarte springt auf Wunsch direkt zum Zusammenführen neuer Artikel oder zur KI-Gruppierung.
+- Warnung, wenn ein Import bei eingeschaltetem Auto-Push Artikel auf die Einkaufsliste setzen würde. Grenze: 50 000 Käufe je Liste. Importe sind im Backup (JSON) enthalten.
+- **Option „Lange Pausen ignorieren“** (Standard an): Sehr lange Lücken zwischen Käufen fließen nicht in den gelernten Zyklus ein; Hinweis „lange Pause ignoriert“ an der Produktzeile. Der Kaltstart-Schutz (wenige Kauftage → niedrige Konfidenz, kein Auto-Push) rechnet mit den tatsächlich genutzten Kauftagen.
+- **Automatisches Zusammenfassen wird sichtbar** (z. B. „Bio Bananen“ zählt zu „Bananen“): in den Produktdetails (Badge „automatisch zusammengefasst“, ignorierte Zusatzwörter), nach manuellem Nachtragen, im Verlauf („Bio Bananen → Bananen“), in der KI-Prüfung („N Produkte geprüft“ + Liste) und in der CSV-Artikelliste.
+- Nur Admins können CSV-Importe rückgängig machen; „Stapel rückgängig machen“ greift bei CSV-Importen nicht.
+
 ## v0.3.1 (2026-12-20)
 
 ### Behoben (Fixed)

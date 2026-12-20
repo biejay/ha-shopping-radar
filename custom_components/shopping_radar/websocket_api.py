@@ -19,6 +19,7 @@ from .const import (
     CONF_AUTO_PUSH_MIN_CONFIDENCE,
     CONF_AUTO_PUSH_SCOPE,
     CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+    CONF_IGNORE_LONG_GAPS,
     CONF_MAX_DUE_SOON_DAYS,
     CONF_MAX_IQR_RATIO,
     CONF_MAX_MISSED_CYCLES,
@@ -29,6 +30,7 @@ from .const import (
     DEFAULT_AUTO_PUSH_MIN_CONFIDENCE,
     DEFAULT_AUTO_PUSH_SCOPE,
     DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+    DEFAULT_IGNORE_LONG_GAPS,
     DEFAULT_MAX_DUE_SOON_DAYS,
     DEFAULT_MAX_IQR_RATIO,
     DEFAULT_MAX_MISSED_CYCLES,
@@ -38,6 +40,7 @@ from .const import (
     VALID_CONFIDENCE_TIERS,
     VALID_PUSH_SCOPES,
 )
+from .csv_import import CsvImportError, build_request
 from .matching import normalize_and_extract, resolve_canonical_key
 
 
@@ -71,6 +74,7 @@ def _serialize_entry_options(entry: Any) -> dict[str, Any]:
         CONF_QUANTITY_FACTOR_ENABLED: bool(
             opts.get(CONF_QUANTITY_FACTOR_ENABLED, DEFAULT_QUANTITY_FACTOR_ENABLED)
         ),
+        CONF_IGNORE_LONG_GAPS: bool(opts.get(CONF_IGNORE_LONG_GAPS, DEFAULT_IGNORE_LONG_GAPS)),
         CONF_AI_ENTITY_ID: str(opts.get(CONF_AI_ENTITY_ID, DEFAULT_AI_ENTITY_ID) or ""),
     }
 
@@ -147,7 +151,13 @@ def _serialize_recent_purchases(entry: Any, limit: int = 200) -> list[dict[str, 
     aliases = store.data.get("aliases", {})
     display_by_key = {f.item_key: f.display_name for f in snap.forecasts}
 
-    active = [p for p in store.data.get("purchases", []) if p.get("status", "active") == "active"]
+    # CSV imports can add tens of thousands of rows; they would push every real purchase out of
+    # the newest-200 window, so they are shown as one summary line per import instead.
+    active = [
+        p
+        for p in store.data.get("purchases", [])
+        if p.get("status", "active") == "active" and p.get("source") != "csv"
+    ]
     recent = list(reversed(active[-limit:]))
 
     annotated: list[dict[str, Any]] = []
@@ -166,6 +176,7 @@ def _serialize_recent_purchases(entry: Any, limit: int = 200) -> list[dict[str, 
                 "raw_description": p.get("raw_description"),
                 "quantity": p.get("quantity", 1.0),
                 "batch_id": p.get("batch_id"),
+                "entered_name": parsed.clean_display,
                 "source": p.get("source", "auto"),
                 "item_key": canon,
                 "display_name": display_by_key.get(canon, parsed.clean_display),
@@ -190,6 +201,9 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_unmerge_alias)
     websocket_api.async_register_command(hass, ws_export_data)
     websocket_api.async_register_command(hass, ws_import_data)
+    websocket_api.async_register_command(hass, ws_csv_preview)
+    websocket_api.async_register_command(hass, ws_csv_import)
+    websocket_api.async_register_command(hass, ws_csv_undo)
     websocket_api.async_register_command(hass, ws_update_options)
     websocket_api.async_register_command(hass, ws_ai_suggest_merges)
 
@@ -278,6 +292,8 @@ def ws_get_state(
             "forecasts": [f.to_dict() for f in snap.forecasts],
             "purchases": _serialize_recent_purchases(entry),
             "aliases": dict(store.data.get("aliases", {})),
+            "csv_imports": list(reversed(store.data.get("csv_imports", []))),
+            "csv_mappings": dict(store.data.get("csv_mappings", {})),
             "events": list(reversed(store.data.get("events", [])[-25:])),
         },
     )
@@ -405,7 +421,27 @@ async def ws_record_purchase(
         connection.send_error(msg["id"], "invalid_input", str(err))
         return
 
-    connection.send_result(msg["id"], {"purchase": record})
+    # Tell the panel which product the purchase counts towards (spellings are merged silently
+    # by the matcher, e.g. "Bio Bananen" -> "Bananen").
+    coordinator = entry.runtime_data.coordinator
+    parsed = normalize_and_extract(record["raw_summary"])
+    key = resolve_canonical_key(
+        parsed.canonical_key, entry.runtime_data.store.data.get("aliases", {})
+    )
+    display = next(
+        (f.display_name for f in coordinator.data.forecasts if f.item_key == key),
+        parsed.clean_display,
+    )
+    connection.send_result(
+        msg["id"],
+        {
+            "purchase": record,
+            "item_key": key,
+            "display_name": display,
+            "entered_name": parsed.clean_display,
+            "merged": parsed.clean_display.strip().lower() != display.strip().lower(),
+        },
+    )
 
 
 @websocket_api.websocket_command(
@@ -445,6 +481,13 @@ async def ws_undo_batch(
     """Undo a multi-item purchase batch in one click (all household users)."""
     entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
     if entry is None:
+        return
+    records = entry.runtime_data.store.data.get("csv_imports", [])
+    if any(r.get("id") == msg["batch_id"] for r in records):
+        # CSV imports are removed only through the admin-only csv_undo command.
+        connection.send_error(
+            msg["id"], "csv_import_batch", "CSV imports can only be undone by an administrator."
+        )
         return
     removed = await entry.runtime_data.coordinator.async_undo_batch(msg["batch_id"])
     connection.send_result(msg["id"], {"removed_count": removed})
@@ -573,6 +616,101 @@ async def ws_import_data(
     connection.send_result(msg["id"], {"imported": counts})
 
 
+_CSV_PAYLOAD_SCHEMA = {
+    vol.Required("entry_id"): str,
+    vol.Required("dates"): list,
+    vol.Required("names"): list,
+    vol.Optional("qtys", default=list): list,
+    vol.Optional("filters", default=list): list,
+    vol.Required("rows"): list,
+    vol.Optional("date_format", default="auto"): str,
+    vol.Optional("date_from"): vol.Any(str, None),
+    vol.Optional("excluded", default=list): list,
+    vol.Optional("filter_selected"): vol.Any(list, None),
+    vol.Optional("filename", default=""): str,
+}
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "shopping_radar/csv_preview", **_CSV_PAYLOAD_SCHEMA}
+)
+@websocket_api.async_response
+async def ws_csv_preview(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Validate a compact CSV payload and return the preview (admin only, changes nothing)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    try:
+        request = build_request(msg)
+        preview = await entry.runtime_data.coordinator.async_csv_preview(request)
+    except CsvImportError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], preview)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "shopping_radar/csv_import",
+        vol.Optional("mapping"): vol.Any(dict, None),
+        **_CSV_PAYLOAD_SCHEMA,
+    }
+)
+@websocket_api.async_response
+async def ws_csv_import(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Append CSV purchases to this list (admin only; never replaces existing data)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    try:
+        request = build_request(msg)
+        result = await entry.runtime_data.coordinator.async_csv_import(
+            request, msg.get("mapping")
+        )
+    except CsvImportError as err:
+        connection.send_error(msg["id"], err.code, str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "shopping_radar/csv_undo",
+        vol.Required("entry_id"): str,
+        vol.Required("import_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_csv_undo(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Remove every purchase of one CSV import plus its import record (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    coordinator = entry.runtime_data.coordinator
+    records = entry.runtime_data.store.data.get("csv_imports", [])
+    known = any(r.get("id") == msg["import_id"] for r in records)
+    if not known:
+        connection.send_error(msg["id"], "unknown_import", "This CSV import no longer exists.")
+        return
+    removed = await coordinator.async_undo_batch(msg["import_id"])
+    connection.send_result(msg["id"], {"removed_count": removed})
+
+
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
@@ -593,6 +731,7 @@ async def ws_import_data(
             vol.Coerce(float), vol.Range(min=0.5, max=5.0)
         ),
         vol.Optional(CONF_QUANTITY_FACTOR_ENABLED): bool,
+        vol.Optional(CONF_IGNORE_LONG_GAPS): bool,
         vol.Optional(CONF_AI_ENTITY_ID): vol.Any(str, None),
     }
 )
@@ -617,6 +756,7 @@ async def ws_update_options(
         CONF_MAX_IQR_RATIO,
         CONF_MAX_MISSED_CYCLES,
         CONF_QUANTITY_FACTOR_ENABLED,
+        CONF_IGNORE_LONG_GAPS,
         CONF_AI_ENTITY_ID,
     )
     updated = dict(entry.options)
@@ -679,5 +819,19 @@ async def ws_ai_suggest_merges(
         connection.send_error(msg["id"], "ai_error", str(err))
         return
 
-    connection.send_result(msg["id"], {"suggestions": suggestions})
+    checked = [f for f in snap.forecasts if not f.ignored]
+    auto_merged = [
+        {
+            "item_key": f.item_key,
+            "display_name": f.display_name,
+            "variants": list(f.raw_variants),
+            "ignored_words": sorted({w for ws in f.variant_notes.values() for w in ws}),
+        }
+        for f in checked
+        if len(f.raw_variants) > 1
+    ]
+    connection.send_result(
+        msg["id"],
+        {"suggestions": suggestions, "checked": len(checked), "auto_merged": auto_merged},
+    )
 

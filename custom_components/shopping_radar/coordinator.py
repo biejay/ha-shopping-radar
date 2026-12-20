@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -41,11 +42,43 @@ from .const import (
     SOURCE_SUFFIX_EN,
     UNDO_WINDOW_SECONDS,
 )
+from .csv_import import (
+    MAX_IMPORT_RECORDS,
+    CsvAnalysis,
+    CsvContext,
+    CsvImportError,
+    CsvRequest,
+    analyze,
+    sanitize_mapping,
+    serialize_preview,
+)
 from .forecast import ForecastOptions, ItemForecast, compute_forecasts
 from .matching import find_matching_open_item, normalize_and_extract, resolve_canonical_key
-from .store import ShoppingRadarStore
+from .store import MAX_IMPORT_PURCHASES, ShoppingRadarStore
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def is_push_candidate(fc: ItemForecast, *, scope: str, min_confidence: str) -> bool:
+    """Whether the daily auto-push would put this forecast on the list (ignoring the open list)."""
+    # Cold-start rule (§3.4.2): n=2 is NEVER auto-pushed
+    if fc.effective_purchase_days < 3:
+        return False
+    min_rank = CONFIDENCE_RANK.get(min_confidence, CONFIDENCE_RANK["medium"])
+    if CONFIDENCE_RANK.get(fc.confidence, 0) < min_rank:
+        return False
+    if fc.in_cooldown:
+        return False
+    if scope == "overdue":
+        return fc.status == "overdue"
+    if scope == "overdue_and_due_soon":
+        return fc.status in {"overdue", "due_soon"}
+    # due_or_overdue
+    return (
+        fc.status in {"overdue", "due_soon"}
+        and fc.days_until_due is not None
+        and fc.days_until_due <= 0
+    )
 
 
 @dataclass
@@ -777,31 +810,13 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             now_utc=now_utc,
         )
 
-        min_rank = CONFIDENCE_RANK.get(min_confidence, CONFIDENCE_RANK["medium"])
         pushed_names: list[str] = []
         auto_push_state: dict[str, dict[str, Any]] = self.store.data.setdefault(
             "auto_push_state", {}
         )
 
         for fc in forecasts:
-            # Cold-start rule (§3.4.2): n=2 is NEVER auto-pushed
-            if fc.purchase_days < 3:
-                continue
-            if CONFIDENCE_RANK.get(fc.confidence, 0) < min_rank:
-                continue
-            if fc.in_cooldown:
-                continue
-
-            if scope == "overdue":
-                eligible = fc.status == "overdue"
-            elif scope == "overdue_and_due_soon":
-                eligible = fc.status in {"overdue", "due_soon"}
-            else:  # due_or_overdue
-                eligible = fc.status in {"overdue", "due_soon"} and (
-                    fc.days_until_due is not None and fc.days_until_due <= 0
-                )
-
-            if not eligible:
+            if not is_push_candidate(fc, scope=scope, min_confidence=min_confidence):
                 continue
 
             if find_matching_open_item(fc.item_key, fresh_open, aliases) is not None:
@@ -980,20 +995,197 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             purchases: list[dict[str, Any]] = self.store.data.get("purchases", [])
             kept = [p for p in purchases if p.get("batch_id") != batch_id]
             removed_count = len(purchases) - len(kept)
-            if removed_count > 0:
+            csv_imports: list[dict[str, Any]] = self.store.data.get("csv_imports", [])
+            csv_record = next((r for r in csv_imports if r.get("id") == batch_id), None)
+            if csv_record is not None:
+                self.store.data["csv_imports"] = [r for r in csv_imports if r is not csv_record]
+            if removed_count > 0 or csv_record is not None:
                 self.store.data["purchases"] = kept
-                self.store.append_event(
-                    "batch_undo",
-                    f"Stapel mit {removed_count} Einkäufen rückgängig gemacht.",
-                    count=removed_count,
-                )
+                if csv_record is not None:
+                    fname = csv_record.get("filename") or "ohne Dateiname"
+                    self.store.append_event(
+                        "csv_undo",
+                        f"CSV-Import {fname} rückgängig gemacht ({removed_count} Käufe).",
+                        count=removed_count,
+                    )
+                else:
+                    self.store.append_event(
+                        "batch_undo",
+                        f"Stapel mit {removed_count} Einkäufen rückgängig gemacht.",
+                        count=removed_count,
+                    )
                 self.store.async_schedule_save()
             new_snapshot = self._build_snapshot_locked()
 
-        if removed_count > 0:
+        if removed_count > 0 or csv_record is not None:
             self.async_set_updated_data(new_snapshot)
             async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
         return removed_count
+
+    # ------------------------------------------------------------------ CSV import
+
+    def _csv_context(self) -> CsvContext:
+        return CsvContext(
+            self.store.data.get("purchases", []),
+            self.store.data.get("aliases", {}),
+            dt_util.now().date(),
+            lambda dt: dt_util.as_local(dt).date(),
+        )
+
+    @staticmethod
+    def _csv_records(
+        analysis: CsvAnalysis, import_id: str | None, now_iso: str
+    ) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": uuid.uuid4().hex[:12],
+                "datum": g.day.isoformat(),
+                "recorded_at": now_iso,
+                "raw_summary": g.raw_name,
+                "raw_description": None,
+                "quantity": g.qty,
+                "ha_uid": None,
+                "batch_id": import_id,
+                "source": "csv",
+                "status": "active",
+            }
+            for g in analysis.imported_groups
+        ]
+
+    def _csv_analyze_sync(self, req: CsvRequest) -> tuple[CsvContext, CsvAnalysis]:
+        ctx = self._csv_context()
+        return ctx, analyze(req, ctx)
+
+    def _push_candidates(
+        self, purchases: list[dict[str, Any]], today: date, now_utc: datetime
+    ) -> set[str]:
+        opts = self.forecast_options
+        aliases = self.store.data.get("aliases", {})
+        forecasts = compute_forecasts(
+            purchases=purchases,
+            aliases=aliases,
+            item_settings=self.store.data.get("item_settings", {}),
+            auto_push_state=self.store.data.get("auto_push_state", {}),
+            options=opts,
+            today=today,
+            now_utc=now_utc,
+        )
+        return {
+            fc.item_key
+            for fc in forecasts
+            if is_push_candidate(
+                fc, scope=opts.auto_push_scope, min_confidence=opts.auto_push_min_confidence
+            )
+            and find_matching_open_item(fc.item_key, self._last_open_items, aliases) is None
+        }
+
+    async def async_csv_preview(self, req: CsvRequest) -> dict[str, Any]:
+        """Validate a CSV payload against this list without changing anything.
+
+        Runs in the executor (50 000 rows take over a second) while holding the lock, so every
+        writer waits and the data read from the worker thread cannot change underneath it.
+        """
+        async with self._lock:
+            return await self.hass.async_add_executor_job(self._csv_preview_sync, req)
+
+    def _csv_preview_sync(self, req: CsvRequest) -> dict[str, Any]:
+        ctx = self._csv_context()
+        analysis = analyze(req, ctx)
+        existing: list[dict[str, Any]] = self.store.data.get("purchases", [])
+        preview = serialize_preview(analysis, ctx)
+        preview["limit"] = {
+            "existing": len(existing),
+            "max": MAX_IMPORT_PURCHASES,
+            "exceeds": len(existing) + analysis.purchases > MAX_IMPORT_PURCHASES,
+        }
+
+        auto_push: dict[str, Any] = {"enabled": self.forecast_options.auto_push_enabled}
+        if auto_push["enabled"] and analysis.purchases:
+            now_utc = dt_util.utcnow()
+            hypothetical = existing + self._csv_records(analysis, None, now_utc.isoformat())
+            before = self._push_candidates(existing, ctx.today, now_utc)
+            after = self._push_candidates(hypothetical, ctx.today, now_utc)
+            auto_push["would_push"] = len(after)
+            auto_push["newly"] = len(after - before)
+        else:
+            auto_push["would_push"] = 0
+            auto_push["newly"] = 0
+        preview["auto_push"] = auto_push
+        preview["target"] = {"entry_id": self.entry.entry_id, "title": self.entry.title}
+        return preview
+
+    async def async_csv_import(
+        self, req: CsvRequest, mapping: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Append validated CSV purchases (never replaces anything) under the lock."""
+        async with self._lock:
+            ctx, analysis = await self.hass.async_add_executor_job(self._csv_analyze_sync, req)
+            purchases: list[dict[str, Any]] = self.store.data.setdefault("purchases", [])
+            count = analysis.purchases
+            if len(purchases) + count > MAX_IMPORT_PURCHASES:
+                raise CsvImportError(
+                    "too_many_purchases",
+                    f"The list holds {len(purchases)} purchases; importing {count} more would "
+                    f"exceed the limit of {MAX_IMPORT_PURCHASES}.",
+                )
+
+            import_id: str | None = None
+            rng = analysis.date_range
+            touched = {g.key for g in analysis.imported_groups}
+            if count:
+                import_id = uuid.uuid4().hex[:10]
+                now_iso = dt_util.utcnow().isoformat()
+                purchases.extend(self._csv_records(analysis, import_id, now_iso))
+                records: list[dict[str, Any]] = self.store.data.setdefault("csv_imports", [])
+                records.append(
+                    {
+                        "id": import_id,
+                        "filename": req.filename,
+                        "imported_at": now_iso,
+                        "count": count,
+                        "date_from": rng[0].isoformat() if rng else None,
+                        "date_to": rng[1].isoformat() if rng else None,
+                    }
+                )
+                if len(records) > MAX_IMPORT_RECORDS:
+                    del records[: len(records) - MAX_IMPORT_RECORDS]
+                self.store.append_event(
+                    "csv_import",
+                    f"CSV-Import {req.filename or 'ohne Dateiname'}: {count} Käufe übernommen.",
+                    count=count,
+                )
+            clean_mapping = sanitize_mapping(mapping)
+            if clean_mapping is not None:
+                self.store.remember_csv_mapping(clean_mapping)
+            if count or clean_mapping is not None:
+                self.store.async_schedule_save()
+            new_snapshot = await self.hass.async_add_executor_job(self._build_snapshot_locked)
+
+        outcome: Counter[str] = Counter()
+        if count:
+            by_key = {f.item_key: f for f in new_snapshot.forecasts}
+            for key in touched:
+                fc = by_key.get(key)
+                outcome[fc.status if fc is not None else "other"] += 1
+
+        if count:
+            self.async_set_updated_data(new_snapshot)
+            async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
+        return {
+            "import_id": import_id,
+            "filename": req.filename,
+            "imported": count,
+            "new_articles": len(touched - ctx.existing_keys),
+            "new_keys": sorted(touched - ctx.existing_keys)[:500],
+            "articles": len(touched),
+            "duplicates": analysis.duplicates,
+            "skipped": dict(analysis.skipped),
+            "skipped_total": analysis.skipped_total,
+            "hints": dict(analysis.hints),
+            "date_from": rng[0].isoformat() if rng else None,
+            "date_to": rng[1].isoformat() if rng else None,
+            "outcome": dict(outcome),
+        }
 
     async def async_update_item_settings(
         self,

@@ -31,6 +31,7 @@
           "max_missed_cycles": "Artikel nach N verpassten Zyklen als inaktiv einstufen",
           "max_iqr_ratio": "Maximale Streuung (IQR / Median) vor Einstufung als unregelmäßig",
           "quantity_factor_enabled": "Nächste Fälligkeit bei größeren Kaufmengen strecken",
+          "ignore_long_gaps": "Lange Pausen zwischen Käufen beim Lernen des Zyklus ignorieren",
           "append_source_tag": "Beim Hinzufügen zur Einkaufsliste „(von Shopping Radar)“ anhängen"
         }
       }

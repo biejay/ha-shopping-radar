@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -12,6 +12,7 @@ from .const import (
     CONF_AUTO_PUSH_ENABLED,
     CONF_AUTO_PUSH_MIN_CONFIDENCE,
     CONF_AUTO_PUSH_SCOPE,
+    CONF_IGNORE_LONG_GAPS,
     CONF_MAX_DUE_SOON_DAYS,
     CONF_MAX_IQR_RATIO,
     CONF_MAX_MISSED_CYCLES,
@@ -19,10 +20,14 @@ from .const import (
     DEFAULT_AUTO_PUSH_ENABLED,
     DEFAULT_AUTO_PUSH_MIN_CONFIDENCE,
     DEFAULT_AUTO_PUSH_SCOPE,
+    DEFAULT_IGNORE_LONG_GAPS,
     DEFAULT_MAX_DUE_SOON_DAYS,
     DEFAULT_MAX_IQR_RATIO,
     DEFAULT_MAX_MISSED_CYCLES,
     DEFAULT_QUANTITY_FACTOR_ENABLED,
+    GAP_ABSOLUTE_DAYS,
+    GAP_MEDIAN_FACTOR,
+    GAP_MIN_DAYS,
     MIN_CYCLE_DAYS,
     MIN_INACTIVE_DAYS_FLOOR,
     ONE_OFF_AGING_DAYS,
@@ -32,7 +37,7 @@ from .const import (
     VALID_CONFIDENCE_TIERS,
     VALID_PUSH_SCOPES,
 )
-from .matching import normalize_and_extract, resolve_canonical_key
+from .matching import ignored_label_words, normalize_and_extract, resolve_canonical_key
 
 
 def round_half_up(val: float) -> int:
@@ -67,6 +72,7 @@ class ForecastOptions:
     max_missed_cycles: float = DEFAULT_MAX_MISSED_CYCLES
     max_iqr_ratio: float = DEFAULT_MAX_IQR_RATIO
     quantity_factor_enabled: bool = DEFAULT_QUANTITY_FACTOR_ENABLED
+    ignore_long_gaps: bool = DEFAULT_IGNORE_LONG_GAPS
 
     @classmethod
     def from_mapping(cls, raw: dict[str, Any] | None) -> ForecastOptions:
@@ -97,6 +103,7 @@ class ForecastOptions:
             quantity_factor_enabled=bool(
                 data.get(CONF_QUANTITY_FACTOR_ENABLED, DEFAULT_QUANTITY_FACTOR_ENABLED)
             ),
+            ignore_long_gaps=bool(data.get(CONF_IGNORE_LONG_GAPS, DEFAULT_IGNORE_LONG_GAPS)),
         )
 
 
@@ -115,6 +122,7 @@ class ItemForecast:
     ignored: bool
     snoozed_until: str | None
     purchase_days: int
+    effective_purchase_days: int
     total_purchases: int
     purchase_dates: list[str]
     first_purchase: str
@@ -138,9 +146,35 @@ class ItemForecast:
     in_cooldown: bool
     on_open_list: bool = False
     open_list_match: str | None = None
+    ignored_gaps: int = 0
+    # spelling -> label words ignored when matching it (e.g. "Bio Bananen" -> ["Bio"])
+    variant_notes: dict[str, list[str]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def split_long_gaps(deltas: list[float]) -> tuple[list[float], int]:
+    """
+    Drop long pauses from a chronological list of day intervals.
+
+    An interval is a pause if it exceeds GAP_ABSOLUTE_DAYS, or - when other intervals exist -
+    if it exceeds max(GAP_MIN_DAYS, GAP_MEDIAN_FACTOR x median of all *other* intervals).
+    Returns (remaining_intervals, number_of_ignored_pauses).
+    """
+    if not deltas:
+        return [], 0
+    kept: list[float] = []
+    for idx, delta in enumerate(deltas):
+        if delta > GAP_ABSOLUTE_DAYS:
+            continue
+        others = sorted(deltas[:idx] + deltas[idx + 1 :])
+        if others:
+            limit = max(float(GAP_MIN_DAYS), GAP_MEDIAN_FACTOR * percentile_linear(others, 0.5))
+            if delta > limit:
+                continue
+        kept.append(delta)
+    return kept, len(deltas) - len(kept)
 
 
 def compute_cooldown_days(effective_cycle: float | None) -> int:
@@ -285,14 +319,31 @@ def compute_forecasts(
         days_until_due: int | None = None
         due_today = False
 
-        if purchase_days >= 8:
+        ignored_gaps = 0
+        used_deltas: list[float] = []
+        if purchase_days > 1:
+            raw_deltas = [
+                float((unique_dates[i] - unique_dates[i - 1]).days) for i in range(1, purchase_days)
+            ]
+            if options.ignore_long_gaps:
+                used_deltas, ignored_gaps = split_long_gaps(raw_deltas)
+            else:
+                used_deltas = raw_deltas
+
+        # Purchase days that actually contribute an interval. Without pauses this equals
+        # purchase_days; a pause must not make a thin history look more trustworthy
+        # (confidence tiers, the n=2 cold-start cap and the never-auto-push-n<3 rule use this).
+        effective_days = len(used_deltas) + 1
+
+        if effective_days >= 8:
             confidence = "high"
-        elif purchase_days >= 4:
+        elif effective_days >= 4:
             confidence = "medium"
         else:
             confidence = "low"
 
-        if purchase_days == 1:
+        if not used_deltas:
+            # Single purchase day, or every interval was a long pause: no cycle to learn from.
             if ignored:
                 status = "ignored"
             elif is_snoozed:
@@ -302,9 +353,7 @@ def compute_forecasts(
             else:
                 status = "learning"
         else:
-            deltas = sorted(
-                float((unique_dates[i] - unique_dates[i - 1]).days) for i in range(1, purchase_days)
-            )
+            deltas = sorted(used_deltas)
             raw_med = percentile_linear(deltas, 0.5)
             cycle_median = round(max(MIN_CYCLE_DAYS, raw_med), 2)
             p25 = round(percentile_linear(deltas, 0.25), 2)
@@ -340,11 +389,11 @@ def compute_forecasts(
                 MIN_INACTIVE_DAYS_FLOOR,
             )
             is_inactive = days_since_last > inactive_threshold or (
-                purchase_days == 2 and days_since_last > TWO_PURCHASE_MAX_INACTIVE_DAYS
+                effective_days == 2 and days_since_last > TWO_PURCHASE_MAX_INACTIVE_DAYS
             )
 
             is_erratic = (
-                purchase_days >= 4
+                effective_days >= 4
                 and options.max_iqr_ratio > 0
                 and iqr_ratio is not None
                 and iqr_ratio > options.max_iqr_ratio
@@ -358,7 +407,7 @@ def compute_forecasts(
                 status = "inactive"
             elif is_erratic:
                 status = "erratic"
-            elif purchase_days == 2:
+            elif effective_days == 2:
                 # Cold-start safeguard: n=2 caps at due_soon ("Erste Tendenz"), never overdue
                 if days_until_due <= due_soon_window_days:
                     status = "due_soon"
@@ -391,6 +440,7 @@ def compute_forecasts(
                 ignored=ignored,
                 snoozed_until=snoozed_until,
                 purchase_days=purchase_days,
+                effective_purchase_days=effective_days,
                 total_purchases=len(entries),
                 purchase_dates=[d.isoformat() for d in unique_dates],
                 first_purchase=first_date.isoformat(),
@@ -412,6 +462,10 @@ def compute_forecasts(
                 days_until_due=days_until_due,
                 cooldown_days=cooldown_days,
                 in_cooldown=in_cooldown,
+                ignored_gaps=ignored_gaps,
+                variant_notes={
+                    v: words for v in raw_variants if (words := ignored_label_words(v))
+                },
             )
         )
 

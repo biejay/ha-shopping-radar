@@ -541,6 +541,239 @@ const PANEL_STYLES = `
     gap: 12px;
     flex-wrap: wrap;
   }
+  .csv-modal {
+    max-width: 900px;
+    padding: 18px;
+  }
+  .csv-target {
+    border: 1px solid var(--primary-color, #0284c7);
+    background: rgba(2, 132, 199, 0.08);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .csv-target strong {
+    font-size: 16px;
+  }
+  .csv-note {
+    font-size: 12px;
+    color: var(--secondary-text-color, #6b7280);
+    line-height: 1.45;
+  }
+  .csv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin: 12px 0;
+  }
+  .csv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .csv-field > span {
+    font-weight: 600;
+  }
+  .csv-field select,
+  .csv-field input {
+    width: 100%;
+    min-height: 38px;
+  }
+  .csv-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .csv-check input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    accent-color: var(--primary-color, #03a9f4);
+  }
+  .csv-msg {
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .csv-msg-warn {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+  }
+  .csv-msg-err {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: var(--error-color, #dc2626);
+  }
+  .csv-msg-ok {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .csv-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .csv-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: 8px;
+    margin: 6px 0 12px;
+  }
+  .csv-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12.5px;
+  }
+  .csv-table td {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .csv-table td:nth-child(1),
+  .csv-table td:nth-child(2),
+  .csv-table td:nth-child(4) {
+    white-space: nowrap;
+  }
+  .csv-table th,
+  .csv-table td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.08));
+    vertical-align: top;
+  }
+  .csv-table th {
+    font-weight: 600;
+    background: var(--primary-background-color, #f5f7fa);
+  }
+  .csv-table tr.csv-skip td {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--error-color, #dc2626);
+  }
+  .csv-list {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    border-radius: 8px;
+    margin: 6px 0;
+  }
+  .csv-art-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.08));
+    cursor: pointer;
+  }
+  .csv-art-row:last-child {
+    border-bottom: none;
+  }
+  .csv-art-row input {
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    flex: 0 0 auto;
+    accent-color: var(--primary-color, #03a9f4);
+  }
+  .csv-art-main {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .csv-art-meta {
+    font-size: 11.5px;
+    color: var(--secondary-text-color, #6b7280);
+  }
+  .csv-footer {
+    position: sticky;
+    bottom: -18px;
+    background: var(--card-background-color, #ffffff);
+    border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    margin: 14px -18px -18px;
+    padding: 12px 18px;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .csv-footer .btn,
+  .csv-result-actions .btn {
+    min-height: 40px;
+  }
+  .csv-result-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .csv-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .hist-csv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--card-background-color, #ffffff);
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.1));
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .variants-box {
+    background: var(--primary-background-color, #f5f7fa);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 0 0 14px;
+    font-size: 13px;
+  }
+  .manual-result {
+    margin-top: 10px;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: rgba(2, 132, 199, 0.1);
+    border: 1px solid rgba(2, 132, 199, 0.35);
+  }
+  @media (max-width: 600px) {
+    .modal-backdrop {
+      padding: 8px;
+    }
+    .csv-modal {
+      padding: 14px;
+      max-height: 94vh;
+    }
+    .csv-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .csv-result-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .csv-footer {
+      bottom: -14px;
+      margin: 14px -14px -14px;
+      padding: 10px 14px;
+    }
+    .csv-footer .btn,
+    .csv-result-actions .btn {
+      flex: 1 1 100%;
+      min-height: 44px;
+    }
+    .csv-art-row {
+      min-height: 48px;
+    }
+  }
   .toast {
     position: fixed;
     right: 20px;
@@ -567,6 +800,169 @@ const I18N = {
       "Demo-Ansicht aktiv: So sieht Shopping Radar nach einigen Wochen Nutzung aus. Du kannst alle Aktionen gefahrlos ausprobieren – deine echten Daten und deine Einkaufsliste bleiben unberührt.",
     demoImportBlocked:
       "Bitte beende zuerst die Demo-Ansicht, bevor du ein echtes JSON-Backup importierst.",
+    csvBtn: "⬆️ CSV importieren",
+    csvCardTitle: "CSV-Import (alte Einkaufslisten)",
+    csvCardDesc:
+      "Lade eine beliebige CSV-Datei hoch, z. B. alte Einkaufslisten oder Kassenbon-Exporte. Du wählst Datum, Artikel und optional die Menge. Die Käufe werden dieser Liste hinzugefügt – nichts wird ersetzt – und fließen in die Prognose ein. Die Datei bleibt im Browser, nur die gewählten Spalten werden übertragen.",
+    demoCsvBlocked:
+      "Bitte beende zuerst die Demo-Ansicht, bevor du eine CSV-Datei importierst.",
+    csvTitle: "CSV importieren",
+    csvTarget: "Ziel-Liste",
+    csvTargetNoteMulti:
+      "Der Import geht nur in diese Liste. Für eine andere Liste schließe den Dialog und wechsle oben die Liste.",
+    csvTargetNote:
+      "Die Käufe werden dieser Liste hinzugefügt, vorhandene Käufe bleiben unverändert.",
+    csvFileInfo: (name, rows, enc, delim) =>
+      `${name} · ${rows} Datenzeilen · ${enc} · Trennzeichen ${delim}`,
+    csvPreambleDropped: (n) => `${n} Vorspann-Zeile(n) vor der Tabelle ignoriert.`,
+    csvXlsx:
+      "Das ist eine Excel-/Tabellendatei. Bitte speichere sie in Excel oder Numbers als „CSV (Trennzeichen-getrennt)“ und wähle diese Datei.",
+    csvEmptyFile: "In der Datei wurden keine Daten gefunden.",
+    csvOneColumn:
+      "Es wurde nur eine Spalte erkannt. Prüfe unter „Erweitert“ das Trennzeichen.",
+    csvTooManyRows: (n, max) =>
+      `Die Datei hat ${n} Zeilen, erlaubt sind höchstens ${max}. Bitte teile sie auf.`,
+    csvTooBig:
+      "Die gewählten Daten sind für eine Übertragung zu groß. Bitte teile die Datei in mehrere kleinere Dateien auf.",
+    csvReadError: "Die Datei konnte nicht gelesen werden.",
+    csvHasHeader: "Erste Zeile enthält Spaltennamen",
+    csvColDate: "Datum",
+    csvColArticle: "Artikel",
+    csvColQty: "Menge (optional)",
+    csvColFilter: "Filter-Spalte (optional)",
+    csvChoose: "– bitte wählen –",
+    csvNoQty: "– keine – (immer 1)",
+    csvNoFilter: "– keine –",
+    csvColLabel: "Spalte",
+    csvSameColumn: "Datum und Artikel dürfen nicht dieselbe Spalte sein.",
+    csvDateFormat: "Datumsformat",
+    csvDateAuto: (label) =>
+      label ? `Automatisch (erkannt: ${label})` : "Automatisch (nicht erkannt)",
+    csvDateFormats: {
+      iso: "JJJJ-MM-TT",
+      ymd_slash: "JJJJ/MM/TT",
+      dmy_dot: "TT.MM.JJJJ",
+      dmy_slash: "TT/MM/JJJJ",
+      dmy_dash: "TT-MM-JJJJ",
+      mdy_slash: "MM/TT/JJJJ",
+      excel: "Excel-Seriennummer",
+    },
+    csvDateAmbiguous:
+      "Das Datumsformat ist nicht eindeutig: alle Werte passen zu Tag/Monat und zu Monat/Tag. Angenommen wird Tag zuerst – bitte prüfen.",
+    csvDateFrom: "Nur Käufe ab Datum (optional)",
+    csvAdvanced: "Erweitert",
+    csvDelimiter: "Trennzeichen",
+    csvAuto: "Automatisch",
+    csvDelimNames: { ";": "Semikolon ( ; )", ",": "Komma ( , )", "\t": "Tabulator", "|": "Senkrechter Strich ( | )" },
+    csvEncoding: "Kodierung",
+    csvFilterTitle: "Werte der Filter-Spalte",
+    csvFilterHint:
+      "Nur Zeilen mit angehakten Werten werden in diese Liste importiert. So lässt sich eine Datei auf mehrere Listen verteilen: einmal je Liste importieren.",
+    csvEmptyValue: "(leer)",
+    csvAll: "Alle",
+    csvNone: "Keine",
+    csvPreviewTitle: "Vorschau",
+    csvPreviewLoading: "Prüfe …",
+    csvPickColumns: "Wähle Datum und Artikel, um die Vorschau zu sehen.",
+    csvSumPurchases: (n) => `${n} Käufe werden übernommen`,
+    csvSumNew: (n) => `${n} neue Artikel`,
+    csvSumDup: (n) => `${n} Duplikate übersprungen`,
+    csvSumSkipped: (n) => `${n} Zeilen übersprungen`,
+    csvSumMerged: (n) => `${n} Zeilen am selben Tag zusammengefasst`,
+    csvHintUnit: (n) => `${n}× Menge mit Einheit (g, kg, l …) als 1 gewertet`,
+    csvHintQty: (n) => `${n}× Menge unlesbar, als 1 gewertet`,
+    csvRange: (a, b) => `Zeitraum ${a} – ${b}`,
+    csvSampleTitle: "Erste Zeilen",
+    csvSkippedTitle: "Übersprungene Zeilen (Beispiele)",
+    csvThRow: "Nr.",
+    csvThDate: "Datum",
+    csvThArticle: "Artikel",
+    csvThQty: "Menge",
+    csvThResult: "Ergebnis",
+    csvReasons: {
+      ok: "wird übernommen",
+      duplicate: "Duplikat (am selben Tag schon gekauft)",
+      filter: "Filter-Wert nicht angehakt",
+      empty_date: "Datum fehlt",
+      bad_date: "Datum nicht lesbar",
+      future: "Datum liegt in der Zukunft",
+      before_from: "vor dem „Ab“-Datum",
+      empty_article: "Artikelname fehlt",
+      no_key: "Artikelname nicht auswertbar",
+      qty_nonpositive: "Menge 0 oder negativ (Storno/Rückgabe)",
+      qty_too_large: "Menge über 999",
+      excluded: "Artikel abgewählt",
+    },
+    csvArticlesTitle: "Artikel auswählen",
+    csvArticlesHint:
+      "Abgewählte Artikel werden nicht importiert, z. B. Pfand, Tragetasche oder Summe.",
+    csvArtSearch: "Artikel suchen …",
+    csvArtNew: "neu",
+    csvArtKnown: "bekannt",
+    csvArtAlso: (list) => `auch: ${list}`,
+    csvArtIgnored: (words) => `Zusatzwort ignoriert: ${words}`,
+    csvArtSuggested: "Vorschlag: abgewählt",
+    csvArtMore: (n) => `… ${n} weitere – nutze die Suche`,
+    csvArtTruncated: (shown, total) =>
+      `Angezeigt werden die häufigsten ${shown} von ${total} Artikeln, alle weiteren werden importiert.`,
+    csvAutoPushWarn: (n) =>
+      `Auto-Push ist eingeschaltet: Durch diesen Import werden ${n} Artikel überfällig oder heute fällig. Der nächste automatische Lauf setzt bis zu ${n} Artikel auf die Einkaufsliste. Schalte Auto-Push vorher aus, wenn du das nicht möchtest.`,
+    csvLimitExceeded: (existing, max) =>
+      `Diese Liste hat schon ${existing} Käufe; mit diesem Import würde das Limit von ${max} überschritten.`,
+    csvImportBtn: (n) => `${n} Käufe importieren`,
+    csvImporting: "Importiere …",
+    csvCancel: "Abbrechen",
+    csvClose: "Schließen",
+    csvResultTitle: "Import abgeschlossen",
+    csvResultNone:
+      "Es wurde nichts übernommen: alle Zeilen waren Duplikate oder wurden übersprungen.",
+    csvResImported: "Käufe übernommen",
+    csvResNew: "neue Artikel",
+    csvResDup: "Duplikate übersprungen",
+    csvResSkipped: "Zeilen übersprungen",
+    csvResStatusTitle: "Jetzt im Radar (betroffene Artikel)",
+    csvResSkippedTitle: "Übersprungen",
+    csvResHintsTitle: "Hinweise",
+    csvStatusLabels: {
+      overdue: "überfällig",
+      due_soon: "bald fällig",
+      ok: "im Rhythmus",
+      learning: "lernt noch",
+      inactive: "inaktiv (lange Pause)",
+      erratic: "unregelmäßig",
+      one_off: "einmalig",
+      snoozed: "pausiert",
+      ignored: "ignoriert",
+      other: "sonstige",
+    },
+    csvUndo: "↩ Import rückgängig",
+    csvUndoConfirm: (n) => `Alle ${n} Käufe dieses Imports entfernen?`,
+    csvUndone: "Der Import wurde rückgängig gemacht.",
+    csvNewArtHint:
+      "Gleiche Produkte unter anderem Namen? Führe sie zusammen, damit die Prognose stimmt.",
+    csvGoMerge: "Neue Artikel prüfen & zusammenführen",
+    csvGoAi: "🤖 Per KI gruppieren",
+    csvHistTitle: "CSV-Importe",
+    csvHistLine: (date, file, n, range) =>
+      `CSV-Import ${date} · ${file || "ohne Dateiname"} · ${n} Käufe${range ? ` · ${range}` : ""}`,
+    csvHistUndo: "Rückgängig",
+    filterCsvNew: (n) => `Neu aus CSV (${n})`,
+    optGapsTitle: "Lange Pausen ignorieren",
+    optGapsDesc:
+      "Sehr lange Pausen zwischen Käufen (z. B. nach alten Importen, Urlaub oder Umzug) zählen beim Lernen des Rhythmus nicht mit.",
+    gapIgnored: (n) => (n === 1 ? "1 lange Pause ignoriert" : `${n} lange Pausen ignoriert`),
+    variantsTitle: "Schreibweisen",
+    variantsAuto: "automatisch zusammengefasst",
+    variantsIgnored: (words) => `ignorierte Zusatzwörter: ${words}`,
+    variantsNote:
+      "Diese Schreibweisen zählen zu einem Produkt, weil Zusatzwörter wie „Bio“ beim Abgleich ignoriert werden. Das ist keine Zusammenführung durch dich, daher gibt es nichts zu trennen.",
+    manualCountsTo: (entered, shown) =>
+      `„${entered}“ zählt zu „${shown}“ (automatisch zusammengefasst)`,
+    manualCountsSame: (shown) => `Gespeichert unter „${shown}“.`,
+    historyEnteredAs: (entered, shown) => `${entered} → ${shown}`,
+    aiCheckedNone: (n) => `${n} Produkte geprüft, keine weiteren Zusammenführungen nötig.`,
+    aiAutoMergedTitle: (n) => `Bereits automatisch zusammengefasst (${n})`,
+    aiAutoMergedNone: "Keine Produkte mit mehreren Schreibweisen.",
     connected: "Verbunden",
     unavailable: "Liste nicht erreichbar",
     openCount: (n) => `${n} offen`,
@@ -705,6 +1101,166 @@ const I18N = {
       "Demo preview active: This shows how Shopping Radar looks after a few weeks of everyday shopping. Feel free to test any button—your real data and shopping list remain untouched.",
     demoImportBlocked:
       "Please exit demo preview first before importing a real JSON backup.",
+    csvBtn: "⬆️ Import CSV",
+    csvCardTitle: "CSV import (old shopping lists)",
+    csvCardDesc:
+      "Upload any CSV file, e.g. old shopping lists or receipt exports. You pick the date, the article and optionally the quantity. Purchases are added to this list – nothing is replaced – and feed the forecast. The file stays in your browser; only the chosen columns are sent.",
+    demoCsvBlocked: "Please exit demo preview first before importing a CSV file.",
+    csvTitle: "Import CSV",
+    csvTarget: "Target list",
+    csvTargetNoteMulti:
+      "The import only goes into this list. For another list, close this dialog and switch the list at the top.",
+    csvTargetNote:
+      "Purchases are added to this list; existing purchases stay untouched.",
+    csvFileInfo: (name, rows, enc, delim) =>
+      `${name} · ${rows} data rows · ${enc} · delimiter ${delim}`,
+    csvPreambleDropped: (n) => `${n} preamble line(s) before the table ignored.`,
+    csvXlsx:
+      "This is a spreadsheet file. Please save it as “CSV (delimited)” in Excel or Numbers and choose that file.",
+    csvEmptyFile: "No data found in the file.",
+    csvOneColumn: "Only one column was detected. Check the delimiter under “Advanced”.",
+    csvTooManyRows: (n, max) =>
+      `The file has ${n} rows, at most ${max} are allowed. Please split it.`,
+    csvTooBig:
+      "The selected data is too large to transfer. Please split the file into several smaller files.",
+    csvReadError: "The file could not be read.",
+    csvHasHeader: "First row contains column names",
+    csvColDate: "Date",
+    csvColArticle: "Article",
+    csvColQty: "Quantity (optional)",
+    csvColFilter: "Filter column (optional)",
+    csvChoose: "– please choose –",
+    csvNoQty: "– none – (always 1)",
+    csvNoFilter: "– none –",
+    csvColLabel: "Column",
+    csvSameColumn: "Date and article must not be the same column.",
+    csvDateFormat: "Date format",
+    csvDateAuto: (label) =>
+      label ? `Automatic (detected: ${label})` : "Automatic (not detected)",
+    csvDateFormats: {
+      iso: "YYYY-MM-DD",
+      ymd_slash: "YYYY/MM/DD",
+      dmy_dot: "DD.MM.YYYY",
+      dmy_slash: "DD/MM/YYYY",
+      dmy_dash: "DD-MM-YYYY",
+      mdy_slash: "MM/DD/YYYY",
+      excel: "Excel serial number",
+    },
+    csvDateAmbiguous:
+      "The date format is ambiguous: every value fits day/month and month/day. Day first is assumed – please check.",
+    csvDateFrom: "Only purchases from date (optional)",
+    csvAdvanced: "Advanced",
+    csvDelimiter: "Delimiter",
+    csvAuto: "Automatic",
+    csvDelimNames: { ";": "Semicolon ( ; )", ",": "Comma ( , )", "\t": "Tab", "|": "Pipe ( | )" },
+    csvEncoding: "Encoding",
+    csvFilterTitle: "Values of the filter column",
+    csvFilterHint:
+      "Only rows with ticked values are imported into this list. To split one file across several lists, import it once per list.",
+    csvEmptyValue: "(empty)",
+    csvAll: "All",
+    csvNone: "None",
+    csvPreviewTitle: "Preview",
+    csvPreviewLoading: "Checking …",
+    csvPickColumns: "Choose date and article to see the preview.",
+    csvSumPurchases: (n) => `${n} purchases will be imported`,
+    csvSumNew: (n) => `${n} new articles`,
+    csvSumDup: (n) => `${n} duplicates skipped`,
+    csvSumSkipped: (n) => `${n} rows skipped`,
+    csvSumMerged: (n) => `${n} rows on the same day combined`,
+    csvHintUnit: (n) => `${n}× quantity with a unit (g, kg, l …) counted as 1`,
+    csvHintQty: (n) => `${n}× quantity unreadable, counted as 1`,
+    csvRange: (a, b) => `Period ${a} – ${b}`,
+    csvSampleTitle: "First rows",
+    csvSkippedTitle: "Skipped rows (examples)",
+    csvThRow: "No.",
+    csvThDate: "Date",
+    csvThArticle: "Article",
+    csvThQty: "Qty",
+    csvThResult: "Result",
+    csvReasons: {
+      ok: "will be imported",
+      duplicate: "duplicate (already bought that day)",
+      filter: "filter value not ticked",
+      empty_date: "date missing",
+      bad_date: "date not readable",
+      future: "date is in the future",
+      before_from: "before the “from” date",
+      empty_article: "article name missing",
+      no_key: "article name not usable",
+      qty_nonpositive: "quantity 0 or negative (return/void)",
+      qty_too_large: "quantity above 999",
+      excluded: "article deselected",
+    },
+    csvArticlesTitle: "Choose articles",
+    csvArticlesHint:
+      "Deselected articles are not imported, e.g. deposit, carrier bag or total.",
+    csvArtSearch: "Search articles …",
+    csvArtNew: "new",
+    csvArtKnown: "known",
+    csvArtAlso: (list) => `also: ${list}`,
+    csvArtIgnored: (words) => `extra word ignored: ${words}`,
+    csvArtSuggested: "suggested: deselected",
+    csvArtMore: (n) => `… ${n} more – use the search`,
+    csvArtTruncated: (shown, total) =>
+      `Showing the ${shown} most frequent of ${total} articles; all others are imported.`,
+    csvAutoPushWarn: (n) =>
+      `Auto-push is on: this import makes ${n} articles overdue or due today. The next automatic run will put up to ${n} articles on the shopping list. Turn auto-push off first if you do not want that.`,
+    csvLimitExceeded: (existing, max) =>
+      `This list already holds ${existing} purchases; this import would exceed the limit of ${max}.`,
+    csvImportBtn: (n) => `Import ${n} purchases`,
+    csvImporting: "Importing …",
+    csvCancel: "Cancel",
+    csvClose: "Close",
+    csvResultTitle: "Import finished",
+    csvResultNone: "Nothing was imported: all rows were duplicates or were skipped.",
+    csvResImported: "purchases imported",
+    csvResNew: "new articles",
+    csvResDup: "duplicates skipped",
+    csvResSkipped: "rows skipped",
+    csvResStatusTitle: "Now in the radar (affected articles)",
+    csvResSkippedTitle: "Skipped",
+    csvResHintsTitle: "Notes",
+    csvStatusLabels: {
+      overdue: "overdue",
+      due_soon: "due soon",
+      ok: "on rhythm",
+      learning: "still learning",
+      inactive: "inactive (long pause)",
+      erratic: "irregular",
+      one_off: "one-off",
+      snoozed: "snoozed",
+      ignored: "ignored",
+      other: "other",
+    },
+    csvUndo: "↩ Undo import",
+    csvUndoConfirm: (n) => `Remove all ${n} purchases of this import?`,
+    csvUndone: "The import was undone.",
+    csvNewArtHint:
+      "Same products under other names? Merge them so the forecast is right.",
+    csvGoMerge: "Review & merge new articles",
+    csvGoAi: "🤖 Group with AI",
+    csvHistTitle: "CSV imports",
+    csvHistLine: (date, file, n, range) =>
+      `CSV import ${date} · ${file || "no file name"} · ${n} purchases${range ? ` · ${range}` : ""}`,
+    csvHistUndo: "Undo",
+    filterCsvNew: (n) => `New from CSV (${n})`,
+    optGapsTitle: "Ignore long pauses",
+    optGapsDesc:
+      "Very long pauses between purchases (e.g. after old imports, holidays or a move) do not count when learning the rhythm.",
+    gapIgnored: (n) => (n === 1 ? "1 long pause ignored" : `${n} long pauses ignored`),
+    variantsTitle: "Spellings",
+    variantsAuto: "combined automatically",
+    variantsIgnored: (words) => `ignored extra words: ${words}`,
+    variantsNote:
+      "These spellings count as one product because extra words like “organic” are ignored when matching. This is not a merge you made, so there is nothing to separate.",
+    manualCountsTo: (entered, shown) =>
+      `“${entered}” counts towards “${shown}” (combined automatically)`,
+    manualCountsSame: (shown) => `Saved under “${shown}”.`,
+    historyEnteredAs: (entered, shown) => `${entered} → ${shown}`,
+    aiCheckedNone: (n) => `${n} products checked, no further merges needed.`,
+    aiAutoMergedTitle: (n) => `Already combined automatically (${n})`,
+    aiAutoMergedNone: "No products with several spellings.",
     connected: "Connected",
     unavailable: "List unavailable",
     openCount: (n) => `${n} open`,
@@ -1221,6 +1777,7 @@ function createDemoUniverse(isDe) {
       max_missed_cycles: 3.5,
       max_iqr_ratio: 1.5,
       quantity_factor_enabled: true,
+      ignore_long_gaps: true,
       ai_entity_id: "ai_task.ollama_demo",
     },
     ai_agents: [
@@ -1282,6 +1839,288 @@ function materializeDemoState(universe, isAdmin = true) {
   };
 }
 
+/* ------------------------------------------------------------------------------------------
+ * CSV import helpers (pure functions, no DOM). The file never leaves the browser: it is decoded,
+ * tokenized and reduced to the chosen columns here; only those are sent to Home Assistant.
+ * ---------------------------------------------------------------------------------------- */
+const CSV_MAX_ROWS = 50000;
+const CSV_MAX_PAYLOAD_BYTES = 3500000; // Home Assistant's WebSocket accepts 4 MiB per message
+const CSV_DELIMS = [";", ",", "\t", "|"];
+const CSV_DATE_FORMATS = ["iso", "ymd_slash", "dmy_dot", "dmy_slash", "dmy_dash", "mdy_slash", "excel"];
+
+function csvIsSpreadsheet(name, bytes) {
+  const n = String(name || "").toLowerCase();
+  if (/\.(xlsx|xlsm|xlsb|xls|numbers|ods)$/.test(n)) return true;
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+    return true; // ZIP container (xlsx, numbers, ods)
+  }
+  if (bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
+    return true; // legacy OLE2 (xls)
+  }
+  return false;
+}
+
+/** Decode bytes: UTF-8 (BOM removed) first, Excel "ANSI" (windows-1252) as fallback. */
+function csvDecode(buffer, forced) {
+  const bytes = new Uint8Array(buffer);
+  let encoding = "utf-8";
+  let start = 0;
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    start = 3;
+  } else if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return { text: new TextDecoder("utf-16le").decode(bytes.subarray(2)), encoding: "utf-16le" };
+  } else if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return { text: new TextDecoder("utf-16be").decode(bytes.subarray(2)), encoding: "utf-16be" };
+  }
+  const body = bytes.subarray(start);
+  let text;
+  if (forced && forced !== "auto") {
+    encoding = forced;
+    text = new TextDecoder(forced).decode(body);
+  } else {
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(body);
+    } catch (_err) {
+      encoding = "windows-1252";
+      text = new TextDecoder("windows-1252").decode(body);
+    }
+  }
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  return { text, encoding };
+}
+
+/** RFC 4180 tokenizer: quotes, "" escapes, delimiters and line breaks inside quoted fields. */
+function csvParse(text, delim, maxRecords = Infinity) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  const n = text.length;
+  let i = 0;
+  while (i < n) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i += 2;
+          continue;
+        }
+        inQuotes = false;
+        i += 1;
+        continue;
+      }
+      field += c;
+      i += 1;
+      continue;
+    }
+    if (c === '"' && field === "") {
+      inQuotes = true;
+      i += 1;
+      continue;
+    }
+    if (c === delim) {
+      row.push(field);
+      field = "";
+      i += 1;
+      continue;
+    }
+    if (c === "\r" || c === "\n") {
+      if (c === "\r" && text[i + 1] === "\n") i += 1;
+      i += 1;
+      row.push(field);
+      field = "";
+      rows.push(row);
+      row = [];
+      if (rows.length >= maxRecords) return rows;
+      continue;
+    }
+    field += c;
+    i += 1;
+  }
+  if (field !== "" || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function csvIsBlankRow(row) {
+  return row.every((c) => String(c).trim() === "");
+}
+
+/** Most consistent delimiter across the first records (outside of quotes). */
+function csvDetectDelimiter(text) {
+  const sample = text.length > 200000 ? text.slice(0, 200000) : text;
+  let best = ";";
+  let bestScore = [-1, -1];
+  for (const d of CSV_DELIMS) {
+    let recs = csvParse(sample, d, 60);
+    if (text.length > 200000) recs = recs.slice(0, -1);
+    recs = recs.filter((r) => !csvIsBlankRow(r)).slice(0, 50);
+    const counts = new Map();
+    for (const r of recs) counts.set(r.length, (counts.get(r.length) || 0) + 1);
+    let modal = 0;
+    let modalRows = 0;
+    for (const [len, cnt] of counts) {
+      if (cnt > modalRows || (cnt === modalRows && len > modal)) {
+        modal = len;
+        modalRows = cnt;
+      }
+    }
+    const score = modal >= 2 ? [modalRows, modal] : [0, 0];
+    if (score[0] > bestScore[0] || (score[0] === bestScore[0] && score[1] > bestScore[1])) {
+      best = d;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/** Drop blank rows and any preamble before the first row with the most common field count. */
+function csvPrepareTable(rawRows) {
+  const rows = rawRows.filter((r) => !csvIsBlankRow(r));
+  const counts = new Map();
+  for (const r of rows) counts.set(r.length, (counts.get(r.length) || 0) + 1);
+  let width = 0;
+  let best = 0;
+  for (const [len, cnt] of counts) {
+    if (cnt > best || (cnt === best && len > width)) {
+      width = len;
+      best = cnt;
+    }
+  }
+  const start = rows.findIndex((r) => r.length === width);
+  if (start < 0) return { rows: [], width: 0, dropped: 0 };
+  return { rows: rows.slice(start), width, dropped: start };
+}
+
+const CSV_RE_DATEISH = /^\s*(\d{1,4}[./-]\d{1,2}[./-]\d{1,4}|\d{4}\d{2}\d{2})(?:\D|$)/;
+
+/** Heuristic: a first row that contains date- or number-like cells is data, not a header. */
+function csvGuessHasHeader(row) {
+  if (!row || !row.length) return true;
+  return !row.some((c) => {
+    const v = String(c).trim();
+    return CSV_RE_DATEISH.test(v) || /^-?\d+([.,]\d+)?$/.test(v);
+  });
+}
+
+function csvColumns(table, hasHeader, colLabel) {
+  const first = table.rows[0] || [];
+  const sampleRow = table.rows[hasHeader ? 1 : 0] || [];
+  const seen = new Map();
+  const cols = [];
+  for (let c = 0; c < table.width; c += 1) {
+    let name = hasHeader ? String(first[c] ?? "").trim() : "";
+    if (!name) name = `${colLabel} ${c + 1}`;
+    const n = (seen.get(name) || 0) + 1;
+    seen.set(name, n);
+    if (n > 1) name = `${name} (${n})`;
+    cols.push({ index: c, name, sample: String(sampleRow[c] ?? "").trim().slice(0, 40) });
+  }
+  return cols;
+}
+
+function csvDataRows(table, hasHeader) {
+  return hasHeader ? table.rows.slice(1) : table.rows;
+}
+
+const CSV_NAME_HINTS = {
+  date: [
+    "datum", "date", "kaufdatum", "buchungstag", "buchungsdatum", "belegdatum", "einkaufsdatum",
+    "bondatum", "tag", "zeitpunkt", "timestamp", "purchase date", "purchased", "gekauft am",
+  ],
+  article: [
+    "artikel", "produkt", "bezeichnung", "name", "item", "product", "description", "beschreibung",
+    "artikelname", "article", "ware", "titel", "title", "text",
+  ],
+  qty: ["menge", "anzahl", "stück", "stueck", "stk", "qty", "quantity", "amount", "count", "anz."],
+};
+
+function csvFindByName(columns, hints, taken) {
+  const norm = (s) => String(s).trim().toLowerCase();
+  for (const hint of hints) {
+    const hit = columns.find((c) => !taken.has(c.index) && norm(c.name) === hint);
+    if (hit) return hit.index;
+  }
+  for (const hint of hints) {
+    const hit = columns.find((c) => !taken.has(c.index) && norm(c.name).includes(hint));
+    if (hit) return hit.index;
+  }
+  return -1;
+}
+
+/** Preselect date / article / quantity from header names; fall back to cell contents. */
+function csvGuessColumns(columns, dataRows) {
+  const taken = new Set();
+  const sample = dataRows.slice(0, 40);
+  const frac = (idx, pred) => {
+    const vals = sample.map((r) => String(r[idx] ?? "").trim()).filter((v) => v !== "");
+    return vals.length ? vals.filter(pred).length / vals.length : 0;
+  };
+  let date = csvFindByName(columns, CSV_NAME_HINTS.date, taken);
+  if (date < 0) {
+    const hit = columns.find((c) => frac(c.index, (v) => CSV_RE_DATEISH.test(v)) >= 0.8);
+    date = hit ? hit.index : -1;
+  }
+  if (date >= 0) taken.add(date);
+  let article = csvFindByName(columns, CSV_NAME_HINTS.article, taken);
+  if (article < 0) {
+    const hit = columns.find(
+      (c) => !taken.has(c.index) && frac(c.index, (v) => !/^-?\d+([.,]\d+)?$/.test(v)) >= 0.8
+    );
+    article = hit ? hit.index : -1;
+  }
+  if (article >= 0) taken.add(article);
+  const qty = csvFindByName(columns, CSV_NAME_HINTS.qty, taken);
+  return { date, article, qty, filter: -1 };
+}
+
+function csvMappingKey(row) {
+  return (row || [])
+    .map((c) => String(c).trim().toLowerCase())
+    .join("|")
+    .slice(0, 500);
+}
+
+function csvCell(row, idx) {
+  return idx >= 0 ? String(row[idx] ?? "").trim() : "";
+}
+
+/** Reduce the chosen columns to lookup tables of unique strings + integer index rows. */
+function csvCompact(dataRows, sel) {
+  const tables = { dates: [], names: [], qtys: [], filters: [] };
+  const maps = { dates: new Map(), names: new Map(), qtys: new Map(), filters: new Map() };
+  const idx = (tab, value) => {
+    const m = maps[tab];
+    let i = m.get(value);
+    if (i === undefined) {
+      i = tables[tab].length;
+      tables[tab].push(value);
+      m.set(value, i);
+    }
+    return i;
+  };
+  const rows = dataRows.map((r) => [
+    idx("dates", csvCell(r, sel.date)),
+    idx("names", csvCell(r, sel.article)),
+    sel.qty >= 0 ? idx("qtys", csvCell(r, sel.qty)) : -1,
+    sel.filter >= 0 ? idx("filters", csvCell(r, sel.filter)) : -1,
+  ]);
+  return { ...tables, rows };
+}
+
+function csvFilterCounts(dataRows, col) {
+  const counts = new Map();
+  if (col < 0) return counts;
+  for (const r of dataRows) {
+    const v = csvCell(r, col);
+    counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  return counts;
+}
+
 class ShoppingRadarPanel extends HTMLElement {
   constructor() {
     super();
@@ -1307,6 +2146,12 @@ class ShoppingRadarPanel extends HTMLElement {
     this._toastMsg = null;
     this._toastTimer = null;
     this._menuBtnEl = null;
+    this._csv = null;
+    this._csvTimer = null;
+    this._csvSeq = 0;
+    this._csvNewKeys = null;
+    this._manualResult = null;
+    this._aiMeta = null;
   }
 
   set hass(hass) {
@@ -1677,7 +2522,11 @@ class ShoppingRadarPanel extends HTMLElement {
             ),
             this._renderStatusBadge(fc, t, isDe)
           ),
-          h("div", { className: "item-sub" }, subText),
+          h(
+            "div",
+            { className: "item-sub" },
+            fc.ignored_gaps > 0 ? `${subText} · ${t.gapIgnored(fc.ignored_gaps)}` : subText
+          ),
           fc.effective_cycle !== null
             ? h(
                 "div",
@@ -1840,6 +2689,7 @@ class ShoppingRadarPanel extends HTMLElement {
       if (this._prodFilter === "inactive") return ["inactive", "erratic"].includes(f.status);
       if (this._prodFilter === "one_off") return f.status === "one_off";
       if (this._prodFilter === "ignored") return f.status === "ignored";
+      if (this._prodFilter === "csv_new") return Boolean(this._csvNewKeys?.has(f.item_key));
       return true;
     });
 
@@ -1851,6 +2701,7 @@ class ShoppingRadarPanel extends HTMLElement {
       ["inactive", t.filterInactive],
       ["one_off", t.filterOneOff],
       ["ignored", t.filterIgnored],
+      ...(this._csvNewKeys?.size ? [["csv_new", t.filterCsvNew(this._csvNewKeys.size)]] : []),
     ];
 
     return h(
@@ -1971,7 +2822,8 @@ class ShoppingRadarPanel extends HTMLElement {
             }
             if (!this._selectedEntryId) return;
             try {
-              await this._hass.callWS({
+              this._manualResult = null;
+              const rec = await this._hass.callWS({
                 type: "shopping_radar/record_purchase",
                 entry_id: this._selectedEntryId,
                 summary: val,
@@ -1980,6 +2832,11 @@ class ShoppingRadarPanel extends HTMLElement {
               });
               nameInput.value = "";
               delete this._drafts["manual-name"];
+              if (rec?.display_name) {
+                this._manualResult = rec.merged
+                  ? t.manualCountsTo(rec.entered_name || val, rec.display_name)
+                  : t.manualCountsSame(rec.display_name);
+              }
               this._showToast(t.toastSaved);
             } catch (err) {
               this._showToast(err?.message || "Error");
@@ -1990,7 +2847,8 @@ class ShoppingRadarPanel extends HTMLElement {
         dateInput,
         qtyInput,
         h("button", { className: "btn btn-primary", type: "submit" }, t.manualSubmit)
-      )
+      ),
+      this._manualResult ? h("div", { className: "manual-result" }, this._manualResult) : null
     );
 
     const groups = [];
@@ -2013,7 +2871,15 @@ class ShoppingRadarPanel extends HTMLElement {
           h(
             "div",
             { className: "item-title-line" },
-            h("strong", null, p.display_name || p.raw_summary),
+            h(
+              "strong",
+              null,
+              p.entered_name &&
+                p.display_name &&
+                p.entered_name.trim().toLowerCase() !== p.display_name.trim().toLowerCase()
+                ? t.historyEnteredAs(p.entered_name, p.display_name)
+                : p.display_name || p.raw_summary
+            ),
             p.quantity && Number(p.quantity) !== 1
               ? h("span", { className: "badge badge-learning" }, `${p.quantity}×`)
               : null,
@@ -2026,7 +2892,11 @@ class ShoppingRadarPanel extends HTMLElement {
           h(
             "div",
             { className: "item-sub" },
-            `${fmtLocalDate(p.datum, isDe)} · "${p.raw_summary}"`
+            p.entered_name &&
+              p.display_name &&
+              p.entered_name.trim().toLowerCase() !== p.display_name.trim().toLowerCase()
+              ? fmtLocalDate(p.datum, isDe)
+              : `${fmtLocalDate(p.datum, isDe)} · "${p.raw_summary}"`
           )
         ),
         h(
@@ -2062,6 +2932,7 @@ class ShoppingRadarPanel extends HTMLElement {
       "section",
       null,
       manualBox,
+      this._renderCsvHistory(st, t, isDe),
       groups.length
         ? groups.map((g) =>
             g.batch_id && g.items.length >= 2
@@ -2153,6 +3024,7 @@ class ShoppingRadarPanel extends HTMLElement {
     const t = this._t();
     const isDe = this._isDe();
     if (this._demoMode) {
+      this._aiMeta = null;
       const lst = this._currentDemoList();
       const hasSrc = lst?.forecasts.find((x) => x.item_key === "vollmilch-syn");
       const hasDst = lst?.forecasts.find((x) => x.item_key === "vollmilch");
@@ -2185,6 +3057,10 @@ class ShoppingRadarPanel extends HTMLElement {
         ai_entity_id: aiEntityId,
       });
       this._aiSuggestions = Array.isArray(res?.suggestions) ? res.suggestions : [];
+      this._aiMeta = {
+        checked: Number(res?.checked || 0),
+        auto_merged: Array.isArray(res?.auto_merged) ? res.auto_merged : [],
+      };
     } catch (err) {
       this._showToast(err?.message || "AI error");
     } finally {
@@ -2245,6 +3121,7 @@ class ShoppingRadarPanel extends HTMLElement {
       auto_push_min_confidence: "medium",
       max_due_soon_days: 5,
       quantity_factor_enabled: true,
+      ignore_long_gaps: true,
       ai_entity_id: "",
     };
     const aiAgents = Array.isArray(st?.ai_agents) ? st.ai_agents : [];
@@ -2364,6 +3241,7 @@ class ShoppingRadarPanel extends HTMLElement {
           )
         : null,
       makeToggleRow("quantity_factor_enabled", t.optQtyFactorTitle, t.optQtyFactorDesc),
+      makeToggleRow("ignore_long_gaps", t.optGapsTitle, t.optGapsDesc),
       h(
         "div",
         { className: "setting-row" },
@@ -2418,7 +3296,7 @@ class ShoppingRadarPanel extends HTMLElement {
 
     const aiCard = h(
       "div",
-      { className: "card-box" },
+      { className: "card-box", "data-anchor": "ai" },
       h("h3", null, t.aiTitle),
       h(
         "div",
@@ -2516,8 +3394,32 @@ class ShoppingRadarPanel extends HTMLElement {
           : h(
               "div",
               { className: "setting-desc", style: { marginTop: "12px" } },
-              t.aiNoSuggestions
+              this._aiMeta ? t.aiCheckedNone(this._aiMeta.checked) : t.aiNoSuggestions
             )
+        : null,
+      Array.isArray(this._aiSuggestions) && this._aiMeta
+        ? h(
+            "details",
+            { style: { marginTop: "10px" }, open: this._aiMeta.auto_merged.length > 0 },
+            h(
+              "summary",
+              { style: { cursor: "pointer", fontSize: "13px" } },
+              t.aiAutoMergedTitle(this._aiMeta.auto_merged.length)
+            ),
+            this._aiMeta.auto_merged.length
+              ? this._aiMeta.auto_merged.map((m) =>
+                  h(
+                    "div",
+                    { className: "setting-desc", style: { margin: "6px 0" } },
+                    h("strong", null, m.display_name),
+                    (m.variants || []).filter((v) => v !== m.display_name).length
+                      ? ` – ${t.csvArtAlso((m.variants || []).filter((v) => v !== m.display_name).join(" · "))}`
+                      : "",
+                    m.ignored_words?.length ? ` (${t.csvArtIgnored(m.ignored_words.join(", "))})` : ""
+                  )
+                )
+              : h("div", { className: "setting-desc" }, t.aiAutoMergedNone)
+          )
         : null
     );
 
@@ -2619,7 +3521,45 @@ class ShoppingRadarPanel extends HTMLElement {
       )
     );
 
-    return h("section", null, optionsCard, aiCard, backupCard);
+    const csvFileInput = h("input", {
+      type: "file",
+      accept: ".csv,.tsv,.txt,.xlsx,.xls,.numbers,.ods,text/csv,text/plain",
+      style: { display: "none" },
+      onChange: (ev) => {
+        const file = ev.target.files?.[0];
+        ev.target.value = "";
+        if (file) this._csvLoadFile(file);
+      },
+    });
+    const csvCard = h(
+      "div",
+      { className: "card-box" },
+      h("h3", null, t.csvCardTitle),
+      h("div", { className: "setting-desc", style: { marginBottom: "12px" } }, t.csvCardDesc),
+      h(
+        "div",
+        { className: "form-row" },
+        h(
+          "button",
+          {
+            className: "btn btn-primary",
+            type: "button",
+            disabled: !isAdmin,
+            onClick: () => {
+              if (this._demoMode) {
+                this._showToast(t.demoCsvBlocked);
+                return;
+              }
+              csvFileInput.click();
+            },
+          },
+          t.csvBtn
+        ),
+        csvFileInput
+      )
+    );
+
+    return h("section", null, optionsCard, aiCard, csvCard, backupCard);
   }
 
   _closeDetailModal() {
@@ -2735,6 +3675,7 @@ class ShoppingRadarPanel extends HTMLElement {
             h("strong", null, fmtLocalDate(fc.last_purchase, isDe))
           )
         ),
+        this._renderVariantsBlock(fc, t),
         h("div", { className: "item-sub" }, t.historyDates),
         h(
           "div",
@@ -2918,6 +3859,1010 @@ class ShoppingRadarPanel extends HTMLElement {
     );
   }
 
+  /* ------------------------------------------------------------------ CSV import dialog */
+
+  _csvNewState(filename, buffer) {
+    return {
+      filename,
+      buffer,
+      entryId: this._selectedEntryId,
+      targetTitle: this._state?.title || "",
+      phase: "mapping",
+      fatal: null,
+      problem: null,
+      rowsProblem: null,
+      encodingChoice: "auto",
+      encoding: "",
+      delimChoice: "auto",
+      delimiter: ";",
+      table: { rows: [], width: 0, dropped: 0 },
+      hasHeader: true,
+      columns: [],
+      dataRows: [],
+      sel: { date: -1, article: -1, qty: -1, filter: -1 },
+      dateFormat: "auto",
+      dateFrom: "",
+      filterCounts: new Map(),
+      filterChecked: new Set(),
+      excluded: new Set(),
+      seen: new Set(),
+      articleQuery: "",
+      advOpen: false,
+      compact: null,
+      compactBytes: 0,
+      preview: null,
+      previewBusy: false,
+      previewError: null,
+      importing: false,
+      result: null,
+      undone: false,
+    };
+  }
+
+  async _csvLoadFile(file) {
+    const t = this._t();
+    let buffer;
+    try {
+      buffer = await file.arrayBuffer();
+    } catch (_err) {
+      this._showToast(t.csvReadError);
+      return;
+    }
+    clearTimeout(this._csvTimer);
+    this._csvSeq += 1;
+    const csv = this._csvNewState(file.name, buffer);
+    this._csv = csv;
+    if (csvIsSpreadsheet(file.name, new Uint8Array(buffer.slice(0, 8)))) {
+      csv.fatal = t.csvXlsx;
+      this._render();
+      return;
+    }
+    this._csvParseAll(true);
+    this._render();
+    this._csvSchedulePreview(0);
+  }
+
+  /** Decode + tokenize the stored file; optionally restore a remembered column mapping. */
+  _csvParseAll(applyMapping) {
+    const c = this._csv;
+    const t = this._t();
+    c.fatal = null;
+    c.problem = null;
+    let decoded;
+    try {
+      decoded = csvDecode(c.buffer, c.encodingChoice);
+    } catch (_err) {
+      c.fatal = t.csvReadError;
+      return;
+    }
+    c.encoding = decoded.encoding;
+    c.delimiter = c.delimChoice === "auto" ? csvDetectDelimiter(decoded.text) : c.delimChoice;
+    c.table = csvPrepareTable(csvParse(decoded.text, c.delimiter));
+    if (!c.table.rows.length) {
+      c.fatal = t.csvEmptyFile;
+      return;
+    }
+    if (applyMapping) {
+      this._csvApplyMapping();
+    } else {
+      this._csvRebuild();
+    }
+    if (c.table.width < 2) {
+      c.problem = t.csvOneColumn;
+      c.advOpen = true;
+    }
+  }
+
+  /** Recompute columns / data rows / filter counts after a structural change. */
+  _csvRebuild() {
+    const c = this._csv;
+    const t = this._t();
+    c.columns = csvColumns(c.table, c.hasHeader, t.csvColLabel);
+    c.dataRows = csvDataRows(c.table, c.hasHeader);
+    for (const f of ["date", "article", "qty", "filter"]) {
+      if (c.sel[f] >= c.table.width) c.sel[f] = -1;
+    }
+    c.filterCounts = csvFilterCounts(c.dataRows, c.sel.filter);
+    c.filterChecked = new Set([...c.filterChecked].filter((v) => c.filterCounts.has(v)));
+    if (c.sel.filter >= 0 && !c.filterChecked.size) c.filterChecked = new Set(c.filterCounts.keys());
+    c.compact = null;
+    c.rowsProblem =
+      c.dataRows.length > CSV_MAX_ROWS ? t.csvTooManyRows(c.dataRows.length, CSV_MAX_ROWS) : null;
+  }
+
+  _csvApplyMapping() {
+    const c = this._csv;
+    const maps = this._state?.csv_mappings || {};
+    const width = c.table.width;
+    const headerKey = csvMappingKey(c.table.rows[0]);
+    let mapping = maps[headerKey] || null;
+    if (mapping) {
+      c.hasHeader = mapping.has_header !== false;
+    } else if (maps[`noheader:${width}`]) {
+      mapping = maps[`noheader:${width}`];
+      c.hasHeader = false;
+    } else {
+      c.hasHeader = csvGuessHasHeader(c.table.rows[0]);
+    }
+    c.columns = csvColumns(c.table, c.hasHeader, this._t().csvColLabel);
+    c.dataRows = csvDataRows(c.table, c.hasHeader);
+    const byName = (name) => {
+      if (!name) return -1;
+      const exact = c.columns.find((col) => col.name === name);
+      if (exact) return exact.index;
+      const lower = String(name).toLowerCase();
+      const loose = c.columns.find((col) => col.name.toLowerCase() === lower);
+      return loose ? loose.index : -1;
+    };
+    let sel = null;
+    if (mapping) {
+      const date = byName(mapping.date);
+      const article = byName(mapping.article);
+      if (date >= 0 && article >= 0 && date !== article) {
+        sel = { date, article, qty: byName(mapping.qty), filter: byName(mapping.filter) };
+        c.dateFormat = CSV_DATE_FORMATS.includes(mapping.date_format) ? mapping.date_format : "auto";
+        c.filterChecked = new Set(Array.isArray(mapping.filter_values) ? mapping.filter_values : []);
+      }
+    }
+    c.sel = sel || csvGuessColumns(c.columns, c.dataRows);
+    if (!sel) c.filterChecked = new Set();
+    this._csvRebuild();
+  }
+
+  _csvReady() {
+    const c = this._csv;
+    return Boolean(
+      c &&
+        !c.fatal &&
+        c.sel.date >= 0 &&
+        c.sel.article >= 0 &&
+        c.sel.date !== c.sel.article &&
+        c.dataRows.length &&
+        c.dataRows.length <= CSV_MAX_ROWS
+    );
+  }
+
+  _csvSchedulePreview(delay = 350) {
+    const c = this._csv;
+    clearTimeout(this._csvTimer);
+    if (!c || c.phase !== "mapping") return;
+    if (!this._csvReady()) {
+      this._csvSeq += 1;
+      c.preview = null;
+      c.previewBusy = false;
+      c.previewError = null;
+      return;
+    }
+    c.previewBusy = true;
+    this._csvTimer = setTimeout(() => this._csvRunPreview(), delay);
+  }
+
+  _csvPayload() {
+    const c = this._csv;
+    if (!c.compact) {
+      c.compact = csvCompact(c.dataRows, c.sel);
+      c.compactBytes = new TextEncoder().encode(JSON.stringify(c.compact)).length;
+    }
+    return {
+      entry_id: c.entryId,
+      ...c.compact,
+      date_format: c.dateFormat,
+      date_from: c.dateFrom || null,
+      excluded: [...c.excluded],
+      filter_selected: c.sel.filter >= 0 ? [...c.filterChecked] : null,
+      filename: c.filename.slice(0, 120),
+    };
+  }
+
+  async _csvRunPreview() {
+    const c = this._csv;
+    if (!c || !this._csvReady()) return;
+    const t = this._t();
+    const seq = (this._csvSeq += 1);
+    const payload = this._csvPayload();
+    if (c.compactBytes > CSV_MAX_PAYLOAD_BYTES) {
+      c.previewBusy = false;
+      c.preview = null;
+      c.previewError = t.csvTooBig;
+      this._render();
+      return;
+    }
+    try {
+      const res = await this._hass.callWS({ type: "shopping_radar/csv_preview", ...payload });
+      if (this._csv !== c || seq !== this._csvSeq) return;
+      c.preview = res;
+      c.previewError = null;
+      c.previewBusy = false;
+      let added = false;
+      for (const art of res.articles || []) {
+        if (!c.seen.has(art.key)) {
+          c.seen.add(art.key);
+          if (art.suggest_exclude) {
+            c.excluded.add(art.key);
+            added = true;
+          }
+        }
+      }
+      this._render();
+      if (added) this._csvSchedulePreview(0);
+    } catch (err) {
+      if (this._csv !== c || seq !== this._csvSeq) return;
+      c.previewBusy = false;
+      c.previewError = err?.message || "Error";
+      this._render();
+    }
+  }
+
+  _csvSetSel(field, value) {
+    const c = this._csv;
+    c.sel[field] = value;
+    if (field === "article") {
+      c.excluded = new Set();
+      c.seen = new Set();
+    }
+    if (field === "filter") {
+      c.filterCounts = csvFilterCounts(c.dataRows, value);
+      c.filterChecked = new Set(c.filterCounts.keys());
+    }
+    c.compact = null;
+    if (field !== "qty") c.preview = null;
+    this._csvSchedulePreview();
+    this._render();
+  }
+
+  _csvMappingPayload() {
+    const c = this._csv;
+    const name = (i) => (i >= 0 && c.columns[i] ? c.columns[i].name : null);
+    return {
+      key: c.hasHeader ? csvMappingKey(c.table.rows[0]) : `noheader:${c.table.width}`,
+      date: name(c.sel.date),
+      article: name(c.sel.article),
+      qty: name(c.sel.qty),
+      filter: name(c.sel.filter),
+      filter_values: c.sel.filter >= 0 ? [...c.filterChecked] : null,
+      date_format: c.dateFormat,
+      has_header: c.hasHeader,
+    };
+  }
+
+  async _csvImport() {
+    const c = this._csv;
+    if (!c || c.importing) return;
+    c.importing = true;
+    this._render();
+    try {
+      const res = await this._hass.callWS({
+        type: "shopping_radar/csv_import",
+        ...this._csvPayload(),
+        mapping: this._csvMappingPayload(),
+      });
+      c.result = res;
+      c.phase = "result";
+    } catch (err) {
+      c.previewError = err?.message || "Error";
+    } finally {
+      c.importing = false;
+      this._render();
+    }
+  }
+
+  async _csvUndo(importId, count) {
+    const t = this._t();
+    if (!importId || !window.confirm(t.csvUndoConfirm(count))) return;
+    try {
+      await this._hass.callWS({
+        type: "shopping_radar/csv_undo",
+        entry_id: this._selectedEntryId,
+        import_id: importId,
+      });
+      if (this._csv?.result?.import_id === importId) this._csv.undone = true;
+      this._showToast(t.csvUndone);
+    } catch (err) {
+      this._showToast(err?.message || "Error");
+    }
+  }
+
+  _csvClose() {
+    clearTimeout(this._csvTimer);
+    this._csvSeq += 1;
+    this._csv = null;
+    this._render();
+  }
+
+  _csvGoMerge(keys) {
+    this._csvNewKeys = new Set(keys || []);
+    this._prodFilter = "csv_new";
+    this._searchQuery = "";
+    this._activeTab = "products";
+    this._csvClose();
+  }
+
+  _csvGoAi() {
+    const st = this._currentViewState();
+    const agents = Array.isArray(st?.ai_agents) ? st.ai_agents : [];
+    const chosen = st?.options?.ai_entity_id || agents[0]?.entity_id || "";
+    this._activeTab = "settings";
+    this._csvClose();
+    if (chosen) this._runAiMergeScan(chosen);
+    setTimeout(() => {
+      this.shadowRoot?.querySelector('[data-anchor="ai"]')?.scrollIntoView({ block: "start" });
+    }, 50);
+  }
+
+  _renderCsvDialog(st, t, isDe) {
+    const c = this._csv;
+    if (!c) return null;
+    const multi = (st?.entries || []).length > 1;
+    const head = h(
+      "div",
+      { className: "modal-header" },
+      h("h2", null, t.csvTitle),
+      h("button", { className: "btn", type: "button", onClick: () => this._csvClose() }, "✕")
+    );
+    const target = h(
+      "div",
+      { className: "csv-target" },
+      h("div", { className: "csv-note" }, t.csvTarget),
+      h("strong", null, c.targetTitle || st?.title || ""),
+      h("div", { className: "csv-note" }, multi ? t.csvTargetNoteMulti : t.csvTargetNote)
+    );
+    let body;
+    if (c.fatal) {
+      body = [
+        h("div", { className: "csv-msg csv-msg-err" }, c.fatal),
+        h(
+          "div",
+          { className: "csv-footer" },
+          h("button", { className: "btn", type: "button", onClick: () => this._csvClose() }, t.csvClose)
+        ),
+      ];
+    } else if (c.phase === "result") {
+      body = this._renderCsvResult(st, t, isDe);
+    } else {
+      body = this._renderCsvMapping(st, t, isDe);
+    }
+    return h(
+      "div",
+      { className: "modal-backdrop" },
+      h(
+        "div",
+        {
+          className: "modal csv-modal",
+          role: "dialog",
+          "aria-modal": "true",
+          "data-scroll": "csvmodal",
+        },
+        head,
+        target,
+        body
+      )
+    );
+  }
+
+  _renderCsvMapping(st, t, isDe) {
+    const c = this._csv;
+    const ready = this._csvReady();
+    const prev = c.preview;
+    const colLabel = (col) => (col.sample ? `${col.name} – „${col.sample}“` : col.name);
+
+    const colSelect = (field, label, noneLabel) =>
+      h(
+        "label",
+        { className: "csv-field" },
+        h("span", null, label),
+        h(
+          "select",
+          {
+            className: "select-input",
+            "data-key": `csv-${field}`,
+            onChange: (ev) => this._csvSetSel(field, Number(ev.target.value)),
+          },
+          h("option", { value: "-1", selected: c.sel[field] < 0 }, noneLabel),
+          c.columns.map((col) =>
+            h("option", { value: String(col.index), selected: c.sel[field] === col.index }, colLabel(col))
+          )
+        )
+      );
+
+    const detected = prev?.date?.detected || null;
+    const fmtOptions = [
+      h(
+        "option",
+        { value: "auto", selected: c.dateFormat === "auto" },
+        t.csvDateAuto(detected ? t.csvDateFormats[detected] : null)
+      ),
+      ...CSV_DATE_FORMATS.map((id) =>
+        h("option", { value: id, selected: c.dateFormat === id }, t.csvDateFormats[id])
+      ),
+    ];
+
+    const info = h(
+      "div",
+      { className: "csv-note" },
+      t.csvFileInfo(
+        c.filename,
+        c.dataRows.length,
+        c.encoding,
+        t.csvDelimNames[c.delimiter] || c.delimiter
+      ),
+      c.table.dropped ? ` ${t.csvPreambleDropped(c.table.dropped)}` : ""
+    );
+
+    const grid = h(
+      "div",
+      { className: "csv-grid" },
+      colSelect("date", `${t.csvColDate} *`, t.csvChoose),
+      colSelect("article", `${t.csvColArticle} *`, t.csvChoose),
+      colSelect("qty", t.csvColQty, t.csvNoQty),
+      colSelect("filter", t.csvColFilter, t.csvNoFilter),
+      h(
+        "label",
+        { className: "csv-field" },
+        h("span", null, t.csvDateFormat),
+        h(
+          "select",
+          {
+            className: "select-input",
+            "data-key": "csv-datefmt",
+            onChange: (ev) => {
+              c.dateFormat = ev.target.value;
+              this._csvSchedulePreview();
+              this._render();
+            },
+          },
+          fmtOptions
+        )
+      ),
+      h(
+        "label",
+        { className: "csv-field" },
+        h("span", null, t.csvDateFrom),
+        h("input", {
+          className: "text-input",
+          type: "date",
+          "data-key": "csv-from",
+          value: c.dateFrom,
+          onInput: (ev) => {
+            c.dateFrom = ev.target.value;
+            this._csvSchedulePreview(500);
+          },
+        })
+      )
+    );
+
+    const headerCheck = h(
+      "label",
+      { className: "csv-check" },
+      h("input", {
+        type: "checkbox",
+        checked: c.hasHeader,
+        onChange: (ev) => {
+          c.hasHeader = ev.target.checked;
+          this._csvRebuild();
+          c.preview = null;
+          this._csvSchedulePreview(0);
+          this._render();
+        },
+      }),
+      t.csvHasHeader
+    );
+
+    const advanced = h(
+      "details",
+      {
+        className: "csv-adv",
+        open: c.advOpen,
+        onToggle: (ev) => {
+          c.advOpen = ev.target.open;
+        },
+      },
+      h("summary", { style: { cursor: "pointer", fontSize: "13px", margin: "6px 0" } }, t.csvAdvanced),
+      h(
+        "div",
+        { className: "csv-grid" },
+        h(
+          "label",
+          { className: "csv-field" },
+          h("span", null, t.csvDelimiter),
+          h(
+            "select",
+            {
+              className: "select-input",
+              "data-key": "csv-delim",
+              onChange: (ev) => {
+                c.delimChoice = ev.target.value;
+                this._csvParseAll(true);
+                c.preview = null;
+                this._csvSchedulePreview(0);
+                this._render();
+              },
+            },
+            h("option", { value: "auto", selected: c.delimChoice === "auto" }, t.csvAuto),
+            CSV_DELIMS.map((d) =>
+              h("option", { value: d, selected: c.delimChoice === d }, t.csvDelimNames[d])
+            )
+          )
+        ),
+        h(
+          "label",
+          { className: "csv-field" },
+          h("span", null, t.csvEncoding),
+          h(
+            "select",
+            {
+              className: "select-input",
+              "data-key": "csv-enc",
+              onChange: (ev) => {
+                c.encodingChoice = ev.target.value;
+                this._csvParseAll(true);
+                c.preview = null;
+                this._csvSchedulePreview(0);
+                this._render();
+              },
+            },
+            ["auto", "utf-8", "windows-1252"].map((e) =>
+              h(
+                "option",
+                { value: e, selected: c.encodingChoice === e },
+                e === "auto" ? t.csvAuto : e
+              )
+            )
+          )
+        )
+      )
+    );
+
+    const messages = [];
+    if (c.problem) messages.push(h("div", { className: "csv-msg csv-msg-err" }, c.problem));
+    if (c.rowsProblem) messages.push(h("div", { className: "csv-msg csv-msg-err" }, c.rowsProblem));
+    if (c.sel.date >= 0 && c.sel.date === c.sel.article) {
+      messages.push(h("div", { className: "csv-msg csv-msg-err" }, t.csvSameColumn));
+    }
+    if (prev?.date?.ambiguous) {
+      messages.push(h("div", { className: "csv-msg csv-msg-warn" }, t.csvDateAmbiguous));
+    }
+
+    const filterBlock = c.sel.filter >= 0 ? this._renderCsvFilterValues(t) : null;
+
+    let previewBlock;
+    if (!ready) {
+      previewBlock = h("div", { className: "csv-note" }, t.csvPickColumns);
+    } else if (c.previewError) {
+      previewBlock = h("div", { className: "csv-msg csv-msg-err" }, c.previewError);
+    } else if (!prev) {
+      previewBlock = h("div", { className: "csv-note" }, t.csvPreviewLoading);
+    } else {
+      previewBlock = this._renderCsvPreview(prev, t, isDe);
+    }
+
+    const canImport = Boolean(
+      ready &&
+        prev &&
+        !c.previewBusy &&
+        !c.importing &&
+        !c.previewError &&
+        prev.totals.purchases > 0 &&
+        !prev.limit?.exceeds
+    );
+    const footer = h(
+      "div",
+      { className: "csv-footer" },
+      h("button", { className: "btn", type: "button", onClick: () => this._csvClose() }, t.csvCancel),
+      h(
+        "button",
+        {
+          className: "btn btn-primary",
+          type: "button",
+          disabled: !canImport,
+          onClick: () => this._csvImport(),
+        },
+        c.importing ? t.csvImporting : t.csvImportBtn(prev ? prev.totals.purchases : 0)
+      )
+    );
+
+    return [info, headerCheck, grid, advanced, messages, filterBlock, previewBlock, footer];
+  }
+
+  _renderCsvFilterValues(t) {
+    const c = this._csv;
+    const values = [...c.filterCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return h(
+      "div",
+      { className: "card-box", style: { padding: "12px", marginBottom: "10px" } },
+      h("h3", { style: { margin: "0 0 4px", fontSize: "14px" } }, t.csvFilterTitle),
+      h("div", { className: "csv-note" }, t.csvFilterHint),
+      h(
+        "div",
+        { className: "csv-chips" },
+        h(
+          "button",
+          {
+            className: "btn",
+            type: "button",
+            onClick: () => {
+              c.filterChecked = new Set(c.filterCounts.keys());
+              this._csvSchedulePreview();
+              this._render();
+            },
+          },
+          t.csvAll
+        ),
+        h(
+          "button",
+          {
+            className: "btn",
+            type: "button",
+            onClick: () => {
+              c.filterChecked = new Set();
+              this._csvSchedulePreview();
+              this._render();
+            },
+          },
+          t.csvNone
+        )
+      ),
+      h(
+        "div",
+        { className: "csv-list", style: { maxHeight: "180px" }, "data-scroll": "csvfilter" },
+        values.slice(0, 500).map(([value, count]) =>
+          h(
+            "label",
+            { className: "csv-art-row" },
+            h("input", {
+              type: "checkbox",
+              checked: c.filterChecked.has(value),
+              onChange: (ev) => {
+                if (ev.target.checked) c.filterChecked.add(value);
+                else c.filterChecked.delete(value);
+                this._csvSchedulePreview();
+                this._render();
+              },
+            }),
+            h("div", { className: "csv-art-main" }, value === "" ? t.csvEmptyValue : value),
+            h("span", { className: "csv-art-meta" }, `${count}×`)
+          )
+        )
+      )
+    );
+  }
+
+  _renderCsvPreview(prev, t, isDe) {
+    const c = this._csv;
+    const tot = prev.totals;
+    const chips = [];
+    chips.push(h("span", { className: "badge badge-ok" }, t.csvSumPurchases(tot.purchases)));
+    if (tot.new_articles) chips.push(h("span", { className: "badge badge-learning" }, t.csvSumNew(tot.new_articles)));
+    if (tot.duplicates) chips.push(h("span", { className: "badge badge-muted" }, t.csvSumDup(tot.duplicates)));
+    if (tot.skipped_total) chips.push(h("span", { className: "badge badge-overdue" }, t.csvSumSkipped(tot.skipped_total)));
+    if (tot.merged_rows) chips.push(h("span", { className: "badge badge-muted" }, t.csvSumMerged(tot.merged_rows)));
+    if (tot.hints?.unit) chips.push(h("span", { className: "badge badge-duesoon" }, t.csvHintUnit(tot.hints.unit)));
+    if (tot.hints?.qty_unreadable) chips.push(h("span", { className: "badge badge-duesoon" }, t.csvHintQty(tot.hints.qty_unreadable)));
+    if (c.previewBusy) chips.push(h("span", { className: "badge badge-muted" }, t.csvPreviewLoading));
+
+    const reasons = Object.entries(tot.skipped || {}).map(([reason, n]) =>
+      h("span", { className: "badge badge-overdue" }, `${n}× ${t.csvReasons[reason] || reason}`)
+    );
+
+    const table = (rows) =>
+      h(
+        "div",
+        { className: "csv-table-wrap" },
+        h(
+          "table",
+          { className: "csv-table", lang: isDe ? "de" : "en" },
+          h(
+            "thead",
+            null,
+            h(
+              "tr",
+              null,
+              [t.csvThRow, t.csvThDate, t.csvThArticle, t.csvThQty, t.csvThResult].map((x) => h("th", null, x))
+            )
+          ),
+          h(
+            "tbody",
+            null,
+            rows.map((r) =>
+              h(
+                "tr",
+                { className: r.status === "ok" ? "" : "csv-skip" },
+                h("td", null, String(r.row)),
+                h(
+                  "td",
+                  null,
+                  r.date
+                    ? fmtLocalDate(r.date, isDe) +
+                        (String(r.raw_date || "").replace(/\D/g, "") !== fmtLocalDate(r.date, isDe).replace(/\D/g, "")
+                          ? ` (${r.raw_date})`
+                          : "")
+                    : r.raw_date || "–"
+                ),
+                h("td", { style: { whiteSpace: "normal" } }, r.raw_name || "–"),
+                h(
+                  "td",
+                  null,
+                  r.qty !== null && r.qty !== undefined
+                    ? String(r.raw_qty || "").trim() && String(r.raw_qty).trim() !== String(r.qty)
+                      ? `${r.raw_qty} → ${r.qty}`
+                      : String(r.qty)
+                    : r.raw_qty || "–"
+                ),
+                h("td", null, t.csvReasons[r.reason || "ok"] || r.reason)
+              )
+            )
+          )
+        )
+      );
+
+    return h(
+      "div",
+      null,
+      h("h3", { style: { margin: "14px 0 4px", fontSize: "15px" } }, t.csvPreviewTitle),
+      tot.date_from ? h("div", { className: "csv-note" }, t.csvRange(fmtLocalDate(tot.date_from, isDe), fmtLocalDate(tot.date_to, isDe))) : null,
+      h("div", { className: "csv-chips" }, chips),
+      reasons.length ? h("div", { className: "csv-chips" }, reasons) : null,
+      prev.limit?.exceeds
+        ? h("div", { className: "csv-msg csv-msg-err" }, t.csvLimitExceeded(prev.limit.existing, prev.limit.max))
+        : null,
+      prev.auto_push?.enabled && prev.auto_push.newly > 0
+        ? h("div", { className: "csv-msg csv-msg-warn" }, `⚠️ ${t.csvAutoPushWarn(prev.auto_push.newly)}`)
+        : null,
+      h("div", { className: "csv-note", style: { marginTop: "8px" } }, t.csvSampleTitle),
+      table(prev.sample || []),
+      (prev.skipped_examples || []).length
+        ? [h("div", { className: "csv-note" }, t.csvSkippedTitle), table(prev.skipped_examples)]
+        : null,
+      this._renderCsvArticles(prev, t, isDe)
+    );
+  }
+
+  _renderCsvArticles(prev, t, isDe) {
+    const c = this._csv;
+    const all = prev.articles || [];
+    if (!all.length) return null;
+    const q = c.articleQuery.trim().toLowerCase();
+    const matches = q
+      ? all.filter((a) => a.variants.some((v) => v.toLowerCase().includes(q)) || a.name.toLowerCase().includes(q))
+      : all;
+    const shown = matches.slice(0, 300);
+    const setAll = (on) => {
+      c.excluded = on ? new Set() : new Set(all.map((a) => a.key));
+      this._csvSchedulePreview();
+      this._render();
+    };
+    return h(
+      "div",
+      null,
+      h("h3", { style: { margin: "14px 0 4px", fontSize: "15px" } }, t.csvArticlesTitle),
+      h("div", { className: "csv-note" }, t.csvArticlesHint),
+      h(
+        "div",
+        { className: "csv-chips" },
+        h("button", { className: "btn", type: "button", onClick: () => setAll(true) }, t.csvAll),
+        h("button", { className: "btn", type: "button", onClick: () => setAll(false) }, t.csvNone),
+        h("input", {
+          className: "text-input",
+          type: "search",
+          "data-key": "csv-art-q",
+          placeholder: t.csvArtSearch,
+          value: c.articleQuery,
+          style: { flex: "1 1 160px", minHeight: "38px" },
+          onInput: (ev) => {
+            c.articleQuery = ev.target.value;
+            this._render();
+          },
+        })
+      ),
+      h(
+        "div",
+        { className: "csv-list", "data-scroll": "csvarticles" },
+        shown.map((a) => {
+          const others = a.variants.filter((v) => v !== a.name);
+          return h(
+            "label",
+            { className: "csv-art-row" },
+            h("input", {
+              type: "checkbox",
+              checked: !c.excluded.has(a.key),
+              onChange: (ev) => {
+                if (ev.target.checked) c.excluded.delete(a.key);
+                else c.excluded.add(a.key);
+                this._csvSchedulePreview();
+                this._render();
+              },
+            }),
+            h(
+              "div",
+              { className: "csv-art-main" },
+              h(
+                "div",
+                { className: "item-title-line" },
+                h("strong", null, a.name),
+                h("span", { className: `badge ${a.known ? "badge-ok" : "badge-learning"}` }, a.known ? t.csvArtKnown : t.csvArtNew),
+                a.suggest_exclude ? h("span", { className: "badge badge-muted" }, t.csvArtSuggested) : null
+              ),
+              h(
+                "div",
+                { className: "csv-art-meta" },
+                `${a.count}× · ${fmtLocalDate(a.date_from, isDe)} – ${fmtLocalDate(a.date_to, isDe)}`
+              ),
+              others.length ? h("div", { className: "csv-art-meta" }, t.csvArtAlso(others.join(" · "))) : null,
+              a.variant_words?.length
+                ? h("div", { className: "csv-art-meta" }, t.csvArtIgnored(a.variant_words.join(", ")))
+                : null
+            )
+          );
+        }),
+        matches.length > shown.length
+          ? h("div", { className: "csv-art-meta", style: { padding: "8px 10px" } }, t.csvArtMore(matches.length - shown.length))
+          : null
+      ),
+      prev.articles_total > all.length
+        ? h("div", { className: "csv-note" }, t.csvArtTruncated(all.length, prev.articles_total))
+        : null
+    );
+  }
+
+  _renderCsvResult(st, t, isDe) {
+    const c = this._csv;
+    const r = c.result || {};
+    const closeBtn = h(
+      "button",
+      { className: "btn", type: "button", onClick: () => this._csvClose() },
+      t.csvClose
+    );
+    if (c.undone) {
+      return [
+        h("div", { className: "csv-msg csv-msg-ok" }, t.csvUndone),
+        h("div", { className: "csv-footer" }, closeBtn),
+      ];
+    }
+    const cell = (value, label) =>
+      h("div", { className: "stat-cell" }, label, h("strong", null, String(value)));
+    const statusChips = Object.entries(r.outcome || {})
+      .sort((a, b) => b[1] - a[1])
+      .map(([status, n]) =>
+        h(
+          "span",
+          {
+            className: `badge ${
+              status === "overdue"
+                ? "badge-overdue"
+                : status === "due_soon"
+                  ? "badge-duesoon"
+                  : status === "ok"
+                    ? "badge-ok"
+                    : status === "learning"
+                      ? "badge-learning"
+                      : "badge-muted"
+            }`,
+          },
+          `${n}× ${t.csvStatusLabels[status] || status}`
+        )
+      );
+    const skipChips = Object.entries(r.skipped || {}).map(([reason, n]) =>
+      h("span", { className: "badge badge-overdue" }, `${n}× ${t.csvReasons[reason] || reason}`)
+    );
+    const hintChips = [];
+    if (r.hints?.unit) hintChips.push(h("span", { className: "badge badge-duesoon" }, t.csvHintUnit(r.hints.unit)));
+    if (r.hints?.qty_unreadable) hintChips.push(h("span", { className: "badge badge-duesoon" }, t.csvHintQty(r.hints.qty_unreadable)));
+    const agents = Array.isArray(st?.ai_agents) ? st.ai_agents : [];
+    const hasNew = Number(r.new_articles) > 0;
+    return [
+      h("h3", { style: { margin: "4px 0", fontSize: "16px" } }, `✅ ${t.csvResultTitle}`),
+      r.imported
+        ? null
+        : h("div", { className: "csv-msg csv-msg-warn" }, t.csvResultNone),
+      h(
+        "div",
+        { className: "csv-result-grid" },
+        cell(r.imported || 0, t.csvResImported),
+        cell(r.new_articles || 0, t.csvResNew),
+        cell(r.duplicates || 0, t.csvResDup),
+        cell(r.skipped_total || 0, t.csvResSkipped)
+      ),
+      r.date_from
+        ? h("div", { className: "csv-note" }, t.csvRange(fmtLocalDate(r.date_from, isDe), fmtLocalDate(r.date_to, isDe)))
+        : null,
+      statusChips.length
+        ? [h("div", { className: "csv-note", style: { marginTop: "8px" } }, t.csvResStatusTitle), h("div", { className: "csv-chips" }, statusChips)]
+        : null,
+      skipChips.length
+        ? [h("div", { className: "csv-note", style: { marginTop: "8px" } }, t.csvResSkippedTitle), h("div", { className: "csv-chips" }, skipChips)]
+        : null,
+      hintChips.length
+        ? [h("div", { className: "csv-note", style: { marginTop: "8px" } }, t.csvResHintsTitle), h("div", { className: "csv-chips" }, hintChips)]
+        : null,
+      hasNew ? h("div", { className: "csv-msg csv-msg-warn" }, t.csvNewArtHint) : null,
+      h(
+        "div",
+        { className: "csv-result-actions" },
+        hasNew && (r.new_keys || []).length
+          ? h(
+              "button",
+              { className: "btn btn-primary", type: "button", onClick: () => this._csvGoMerge(r.new_keys) },
+              t.csvGoMerge
+            )
+          : null,
+        hasNew && agents.length
+          ? h("button", { className: "btn", type: "button", onClick: () => this._csvGoAi() }, t.csvGoAi)
+          : null,
+        r.import_id
+          ? h(
+              "button",
+              {
+                className: "btn btn-danger",
+                type: "button",
+                onClick: () => this._csvUndo(r.import_id, r.imported),
+              },
+              t.csvUndo
+            )
+          : null
+      ),
+      h("div", { className: "csv-footer" }, closeBtn),
+    ];
+  }
+
+  _renderCsvHistory(st, t, isDe) {
+    const imports = st?.csv_imports || [];
+    if (!imports.length) return null;
+    const isAdmin = Boolean(st?.is_admin);
+    const month = (iso) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})/);
+      return m ? `${m[2]}/${m[1]}` : "";
+    };
+    return h(
+      "div",
+      { style: { marginBottom: "12px" } },
+      h("h3", { style: { margin: "0 0 8px", fontSize: "14px" } }, t.csvHistTitle),
+      imports.map((rec) => {
+        const a = month(rec.date_from);
+        const b = month(rec.date_to);
+        const range = a && b ? (a === b ? a : `${a}–${b}`) : "";
+        return h(
+          "div",
+          { className: "hist-csv-row" },
+          h(
+            "span",
+            null,
+            t.csvHistLine(fmtLocalDate(String(rec.imported_at || "").slice(0, 10), isDe), rec.filename, rec.count, range)
+          ),
+          h(
+            "button",
+            {
+              className: "btn btn-danger",
+              type: "button",
+              disabled: !isAdmin,
+              onClick: () => this._csvUndo(rec.id, rec.count),
+            },
+            t.csvHistUndo
+          )
+        );
+      })
+    );
+  }
+
+  _renderVariantsBlock(fc, t) {
+    const variants = fc.raw_variants || [];
+    if (variants.length < 2) return null;
+    const notes = fc.variant_notes || {};
+    return h(
+      "div",
+      { className: "variants-box" },
+      h(
+        "div",
+        { className: "item-title-line" },
+        h("strong", null, `${t.variantsTitle}:`),
+        h("span", null, variants.join(" · ")),
+        h("span", { className: "badge badge-learning" }, t.variantsAuto)
+      ),
+      Object.entries(notes).map(([name, words]) =>
+        h("div", { className: "setting-desc" }, `„${name}“ – ${t.variantsIgnored(words.join(", "))}`)
+      ),
+      h("div", { className: "setting-desc", style: { marginTop: "4px" } }, t.variantsNote)
+    );
+  }
+
   _draftField(tag, key, defaultValue, props) {
     const userOnInput = props.onInput;
     const el = h(tag, {
@@ -2968,7 +4913,15 @@ class ShoppingRadarPanel extends HTMLElement {
       }
     }
     this._deferredRender = false;
+    const scrolls = {};
+    this.shadowRoot?.querySelectorAll("[data-scroll]").forEach((el) => {
+      scrolls[el.getAttribute("data-scroll")] = el.scrollTop;
+    });
     this._renderInner();
+    this.shadowRoot?.querySelectorAll("[data-scroll]").forEach((el) => {
+      const top = scrolls[el.getAttribute("data-scroll")];
+      if (top) el.scrollTop = top;
+    });
     if (focusKey) {
       const el = this.shadowRoot.querySelector(`[data-key="${CSS.escape(focusKey)}"]`);
       if (el) {
@@ -3247,6 +5200,7 @@ class ShoppingRadarPanel extends HTMLElement {
       ),
       selectionBar,
       this._renderDetailModal(st, t, isDe),
+      this._renderCsvDialog(st, t, isDe),
       this._toastMsg ? h("div", { className: "toast" }, this._toastMsg) : null
     );
   }

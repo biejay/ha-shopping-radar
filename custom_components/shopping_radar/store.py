@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
+from .csv_import import MAX_MAPPINGS, sanitize_import_records
 
 MAX_IMPORT_PURCHASES = 50_000
 MAX_STRING_LEN = 250
@@ -35,6 +36,8 @@ def _empty_store_data() -> dict[str, Any]:
         "item_settings": {},
         "auto_push_state": {},
         "events": [],
+        "csv_imports": [],
+        "csv_mappings": {},
     }
 
 
@@ -100,7 +103,7 @@ def validate_import_payload(payload: Any) -> dict[str, Any]:
         batch_id = item.get("batch_id")
         if batch_id is not None:
             batch_id = str(batch_id).strip()[:36] or None
-        source = "manual" if item.get("source") == "manual" else "auto"
+        source = item.get("source") if item.get("source") in ("manual", "csv") else "auto"
 
         clean_purchases.append(
             {
@@ -156,6 +159,7 @@ def validate_import_payload(payload: Any) -> dict[str, Any]:
         "purchases": clean_purchases,
         "aliases": clean_aliases,
         "item_settings": clean_settings,
+        "csv_imports": sanitize_import_records(payload.get("csv_imports")),
     }
 
 
@@ -212,6 +216,17 @@ class ShoppingRadarStore:
         if len(events) > MAX_EVENT_LOG:
             del events[:-MAX_EVENT_LOG]
 
+    def remember_csv_mapping(self, mapping: dict[str, Any]) -> None:
+        """Store a column mapping under its header key (newest MAX_MAPPINGS kept)."""
+        mappings: dict[str, dict[str, Any]] = self.data.setdefault("csv_mappings", {})
+        entry = {k: v for k, v in mapping.items() if k != "key"}
+        entry["updated_at"] = utc_now_iso()
+        mappings[mapping["key"]] = entry
+        if len(mappings) > MAX_MAPPINGS:
+            oldest = sorted(mappings, key=lambda k: str(mappings[k].get("updated_at", "")))
+            for k in oldest[: len(mappings) - MAX_MAPPINGS]:
+                del mappings[k]
+
     def export_data(self) -> dict[str, Any]:
         """Export portable user learning data (purchases, aliases, item settings)."""
         return {
@@ -220,6 +235,7 @@ class ShoppingRadarStore:
             "purchases": deepcopy(self.data.get("purchases", [])),
             "aliases": deepcopy(self.data.get("aliases", {})),
             "item_settings": deepcopy(self.data.get("item_settings", {})),
+            "csv_imports": deepcopy(self.data.get("csv_imports", [])),
         }
 
     def import_data(self, payload: Any) -> dict[str, int]:
@@ -228,6 +244,9 @@ class ShoppingRadarStore:
         self.data["purchases"] = validated["purchases"]
         self.data["aliases"] = validated["aliases"]
         self.data["item_settings"] = validated["item_settings"]
+        # Keep only import records whose purchases actually came along (undo needs them).
+        batch_ids = {p["batch_id"] for p in validated["purchases"] if p["batch_id"]}
+        self.data["csv_imports"] = [r for r in validated["csv_imports"] if r["id"] in batch_ids]
         self.append_event(
             "import",
             f"JSON-Import übernommen ({len(validated['purchases'])} Käufe).",

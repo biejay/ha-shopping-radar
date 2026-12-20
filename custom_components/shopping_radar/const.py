@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final[str] = "shopping_radar"
-VERSION: Final[str] = "0.3.1"
+VERSION: Final[str] = "0.4.0"
 
 STATIC_URL_BASE: Final[str] = "/shopping_radar_static"
 PANEL_URL_PATH: Final[str] = "shopping-radar"
@@ -34,6 +34,7 @@ CONF_MAX_IQR_RATIO: Final[str] = "max_iqr_ratio"
 CONF_QUANTITY_FACTOR_ENABLED: Final[str] = "quantity_factor_enabled"
 CONF_APPEND_SOURCE_TAG: Final[str] = "append_source_tag"
 CONF_AI_ENTITY_ID: Final[str] = "ai_entity_id"
+CONF_IGNORE_LONG_GAPS: Final[str] = "ignore_long_gaps"
 
 # Option defaults
 DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE: Final[bool] = False
@@ -46,6 +47,7 @@ DEFAULT_MAX_IQR_RATIO: Final[float] = 1.5
 DEFAULT_QUANTITY_FACTOR_ENABLED: Final[bool] = True
 DEFAULT_APPEND_SOURCE_TAG: Final[bool] = False
 DEFAULT_AI_ENTITY_ID: Final[str] = ""
+DEFAULT_IGNORE_LONG_GAPS: Final[bool] = True
 
 SOURCE_SUFFIX_DE: Final[str] = " (von Shopping Radar)"
 SOURCE_SUFFIX_EN: Final[str] = " (from Shopping Radar)"
@@ -61,6 +63,12 @@ TWO_PURCHASE_MAX_INACTIVE_DAYS: Final[int] = 365
 MIN_INACTIVE_DAYS_FLOOR: Final[float] = 14.0
 QUANTITY_STRETCH_DAMPENING: Final[float] = 0.5
 QUANTITY_STRETCH_MAX: Final[float] = 2.0
+# Long-pause filter: an interval counts as a pause (and is ignored for cycle statistics) when it is
+# longer than GAP_ABSOLUTE_DAYS, or - if other intervals exist - longer than
+# max(GAP_MIN_DAYS, GAP_MEDIAN_FACTOR x median of the other intervals).
+GAP_ABSOLUTE_DAYS: Final[int] = 365
+GAP_MIN_DAYS: Final[int] = 60
+GAP_MEDIAN_FACTOR: Final[float] = 4.0
 
 VALID_PUSH_SCOPES: Final[tuple[str, ...]] = (
     "overdue",
