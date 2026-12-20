@@ -27,14 +27,18 @@ from homeassistant.util import dt as dt_util
 from .const import (
     BULK_UNKNOWN_COMPLETED_MIN_COUNT,
     BULK_UNKNOWN_COMPLETED_MIN_RATIO,
+    CONF_APPEND_SOURCE_TAG,
     CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
     CONF_ENTITY_REGISTRY_ID,
     CONF_TODO_ENTITY_ID,
     CONFIDENCE_RANK,
+    DEFAULT_APPEND_SOURCE_TAG,
     DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE,
     DOMAIN,
     SIGNAL_UPDATED,
     SNAPSHOT_RETENTION_DAYS,
+    SOURCE_SUFFIX_DE,
+    SOURCE_SUFFIX_EN,
     UNDO_WINDOW_SECONDS,
 )
 from .forecast import ForecastOptions, ItemForecast, compute_forecasts
@@ -365,6 +369,25 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
                 DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE,
             )
         )
+
+    @property
+    def append_source_tag(self) -> bool:
+        """Return whether items added to todo.* should carry the 'von Einkaufsradar' suffix."""
+        return bool(self.entry.options.get(CONF_APPEND_SOURCE_TAG, DEFAULT_APPEND_SOURCE_TAG))
+
+    def _format_outgoing_todo_item(self, display_name: str, quantity: int | None = None) -> str:
+        """Format outgoing item summary with optional quantity and 'von Einkaufsradar' tag."""
+        item_text = (
+            f"{quantity}x {display_name}"
+            if quantity is not None and quantity > 1
+            else display_name
+        )
+        if self.append_source_tag:
+            lang = (self.hass.config.language or "en").lower()
+            suffix = SOURCE_SUFFIX_DE if lang.startswith("de") else SOURCE_SUFFIX_EN
+            if not item_text.lower().endswith(suffix.strip().lower()):
+                item_text = f"{item_text}{suffix}"
+        return item_text
 
     @property
     def forecast_options(self) -> ForecastOptions:
@@ -777,20 +800,21 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             if find_matching_open_item(fc.item_key, fresh_open, aliases) is not None:
                 continue
 
+            outgoing_text = self._format_outgoing_todo_item(fc.display_name)
             await self.hass.services.async_call(
                 "todo",
                 "add_item",
-                {"entity_id": self._current_entity_id, "item": fc.display_name},
+                {"entity_id": self._current_entity_id, "item": outgoing_text},
                 blocking=True,
             )
-            fresh_open.append({"summary": fc.display_name, "description": None})
+            fresh_open.append({"summary": outgoing_text, "description": None})
             prev_push = auto_push_state.get(fc.item_key, {})
             auto_push_state[fc.item_key] = {
                 "last_pushed_at": now_utc.isoformat(),
                 "last_purchase_date": fc.last_purchase,
                 "push_count": int(prev_push.get("push_count", 0)) + 1,
             }
-            pushed_names.append(fc.display_name)
+            pushed_names.append(outgoing_text)
 
         if mark_daily_run:
             self.store.data["last_auto_push_date"] = today.isoformat()
@@ -834,11 +858,7 @@ class EinkaufsradarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
                     skipped_existing.append(fc.display_name)
                     continue
 
-                item_text = (
-                    f"{quantity}x {fc.display_name}"
-                    if quantity is not None and quantity > 1
-                    else fc.display_name
-                )
+                item_text = self._format_outgoing_todo_item(fc.display_name, quantity)
                 await self.hass.services.async_call(
                     "todo",
                     "add_item",

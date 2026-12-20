@@ -82,6 +82,12 @@ def test_negative_distinguishing_modifiers_stay_separate(left: str, right: str) 
         ("Milch", "2", "Milch", 2.0),
         ("Milch", "3 Packungen", "Milch", 3.0),
         ("Hack", "500g", "Hack", 1.0),
+        # Source suffix round-trip ('von Einkaufsradar' / 'from Shopping Radar')
+        ("Vollmilch (von Einkaufsradar)", None, "Vollmilch", 1.0),
+        ("2x Vollmilch (von Einkaufsradar)", None, "Vollmilch", 2.0),
+        ("Eier 2x (von Einkaufsradar)", None, "Ei", 2.0),
+        ("Vollmilch - von Einkaufsradar", None, "Vollmilch", 1.0),
+        ("Milk (from Shopping Radar)", None, "Milk", 1.0),
     ],
 )
 def test_quantity_extraction_and_key_stability(

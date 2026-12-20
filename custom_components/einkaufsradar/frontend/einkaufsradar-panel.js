@@ -491,6 +491,56 @@ const PANEL_STYLES = `
   .empty-cta-wrap {
     margin-top: 14px;
   }
+  .setting-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.08));
+  }
+  .setting-row:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+  .setting-info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .setting-title {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .setting-desc {
+    font-size: 12px;
+    color: var(--secondary-text-color, #6b7280);
+    line-height: 1.45;
+  }
+  .setting-control {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .setting-chk {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary-color, #03a9f4);
+    cursor: pointer;
+  }
+  .ai-sug-card {
+    border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14));
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    background: var(--primary-background-color, rgba(0, 0, 0, 0.02));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
   .toast {
     position: fixed;
     right: 20px;
@@ -527,6 +577,7 @@ const I18N = {
     tabSuggestions: "Vorschläge",
     tabProducts: "Produkte",
     tabHistory: "Verlauf",
+    tabSettings: "⚙️ Einstellungen",
     filterActionable: "Alle Vorschläge",
     filterOverdue: "Überfällig",
     filterDueSoon: "Heute & Bald fällig",
@@ -575,9 +626,52 @@ const I18N = {
     sourceAuto: "Abgehakt",
     sourceManual: "Manuell",
     backupTitle: "Datensicherung (JSON-Export & -Import)",
-    exportBtn: "JSON-Backup herunterladen",
-    importBtn: "JSON-Backup importieren",
+    backupDesc:
+      "Exportiere alle gelernten Käufe, Produkt-Zusammenführungen (Aliase) und Artikel-Einstellungen dieser Liste als portables JSON-Backup oder spiele eine Sicherung wieder ein.",
+    exportBtn: "⬇️ JSON-Backup exportieren",
+    importBtn: "⬆️ JSON-Backup importieren",
     importConfirm: "Bestehende Kaufhistorie dieser Liste durch das JSON-Backup ersetzen?",
+    settingsListTitle: "Einkaufslisten- & Prognose-Optionen",
+    settingsAdminNote:
+      "Hinweis: Das Ändern von Einstellungen, KI-Zusammenführungen sowie Export/Import erfordern Home-Assistant-Administratorrechte.",
+    optSourceTagTitle: "Zusatz „(von Einkaufsradar)“ beim Hinzufügen anhängen",
+    optSourceTagDesc:
+      "Hängt beim Setzen auf die Einkaufsliste automatisch „(von Einkaufsradar)“ an den Artikelnamen an (z. B. „Vollmilch (von Einkaufsradar)“). Beim späteren Abhaken erkennt Einkaufsradar den Artikel trotzdem sauber ohne Duplikat.",
+    optTodoistTitle: "Verschwindende offene Einträge zählen als gekauft (Todoist-Modus)",
+    optTodoistDesc:
+      "Aktivieren für Listen wie Todoist, bei denen abgehakte Artikel sofort verschwinden, statt als ‚erledigt‘ gemeldet zu werden.",
+    optAutoPushTitle: "Fällige Artikel täglich automatisch auf die Einkaufsliste setzen",
+    optAutoPushDesc:
+      "Prüft einmal täglich (ab 3 Kauftagen und außerhalb der Abklingzeit) und ergänzt passende Vorschläge automatisch auf deiner Einkaufsliste.",
+    optAutoPushScopeTitle: "Umfang für automatisches Hinzufügen",
+    scopeOverdue: "Nur überfällige Artikel",
+    scopeDueOrOverdue: "Heute fällige & überfällige Artikel",
+    scopeAllDueSoon: "Überfällige & bald fällige Artikel",
+    optAutoPushConfTitle: "Mindest-Konfidenz für automatisches Hinzufügen",
+    confOptLow: "Gering (ab 3 Kauftagen)",
+    confOptMed: "Mittel (ab 4 Kauftagen)",
+    confOptHigh: "Hoch (ab 8 regelmäßigen Kauftagen)",
+    optQtyFactorTitle: "Mengen-Streckung berücksichtigen",
+    optQtyFactorDesc:
+      "Wenn du z. B. „2x Milch“ kaufst, wird das erwartete Intervall bis zum nächsten Kauf anteilig gestreckt.",
+    optDueSoonWindowTitle: "Maximales Vorwarnfenster („Bald fällig“) in Tagen",
+    optDueSoonWindowDesc:
+      "Obergrenze in Tagen (1–14), ab wie vielen Tagen vor Fälligkeit ein Artikel als „Bald fällig“ erscheint.",
+    aiTitle: "🤖 Lokale KI – Artikel erkennen & zusammenfassen (bei Bedarf)",
+    aiDesc:
+      "Verknüpfe eine lokale KI aus Home Assistant (z. B. Ollama über AI Task oder Conversation), um Schreibvarianten, Tippfehler oder Synonyme bei Bedarf automatisch erkennen und zusammenführen zu lassen.",
+    aiSelectLabel: "Verknüpfte Home-Assistant-KI",
+    aiNoneOption: "— Keine KI ausgewählt —",
+    aiNoAgentsHint:
+      "Noch keine KI-Entität in Home Assistant gefunden. Richte z. B. die offizielle Ollama-Integration unter Einstellungen → Geräte & Dienste ein.",
+    aiAnalyzeBtn: "✨ Artikelnamen jetzt per KI prüfen",
+    aiAnalyzing: "⏳ KI analysiert Artikel…",
+    aiNoSuggestions:
+      "Die KI hat keine doppelten oder zusammenfassbaren Artikel gefunden – deine Produktliste sieht bereits sauber aus!",
+    aiMergeArrow: (src, dst) => `„${src}“ → in „${dst}“ zusammenführen`,
+    aiSuggestedName: (name) => `Vorgeschlagener Name: ${name}`,
+    aiDismissBtn: "Ausblenden",
+    toastAiMerged: "Artikel per KI-Vorschlag zusammengeführt.",
     modalClose: "Schließen",
     statCycle: "Effektiver Zyklus",
     statSpread: "Streuung (p25–p75)",
@@ -621,6 +715,7 @@ const I18N = {
     tabSuggestions: "Suggestions",
     tabProducts: "Products",
     tabHistory: "History",
+    tabSettings: "⚙️ Settings",
     filterActionable: "All suggestions",
     filterOverdue: "Overdue",
     filterDueSoon: "Due today & soon",
@@ -669,9 +764,52 @@ const I18N = {
     sourceAuto: "Checked off",
     sourceManual: "Manual",
     backupTitle: "Backup (JSON Export & Import)",
-    exportBtn: "Download JSON backup",
-    importBtn: "Import JSON backup",
+    backupDesc:
+      "Export all learned purchases, merged product aliases, and item settings of this list as a portable JSON backup, or restore an existing backup file.",
+    exportBtn: "⬇️ Export JSON backup",
+    importBtn: "⬆️ Import JSON backup",
     importConfirm: "Replace current purchase history of this list with the selected JSON backup?",
+    settingsListTitle: "Shopping List & Forecast Options",
+    settingsAdminNote:
+      "Note: Changing options, AI merges, and JSON export/import require Home Assistant administrator permissions.",
+    optSourceTagTitle: "Append “(from Shopping Radar)” when adding items to list",
+    optSourceTagDesc:
+      "Appends “(from Shopping Radar)” to item names added to your shopping list. When checked off later, Shopping Radar automatically strips the tag so no duplicate product is created.",
+    optTodoistTitle: "Vanishing open items count as purchased (Todoist mode)",
+    optTodoistDesc:
+      "Enable for to-do integrations like Todoist where checked-off items disappear immediately instead of reporting 'completed'.",
+    optAutoPushTitle: "Automatically add due items to shopping list once a day",
+    optAutoPushDesc:
+      "Checks once daily (for items with ≥3 purchase days outside cooldown) and pushes matching suggestions onto your shopping list.",
+    optAutoPushScopeTitle: "Auto-add scope",
+    scopeOverdue: "Overdue items only",
+    scopeDueOrOverdue: "Due today & overdue items",
+    scopeAllDueSoon: "Overdue & due-soon items",
+    optAutoPushConfTitle: "Minimum confidence for auto-add",
+    confOptLow: "Low (≥3 purchase days)",
+    confOptMed: "Medium (≥4 purchase days)",
+    confOptHigh: "High (≥8 consistent purchase days)",
+    optQtyFactorTitle: "Enable quantity interval stretching",
+    optQtyFactorDesc:
+      "Buying larger quantities (e.g. '2x Milk') proportionally extends the predicted interval until the next due date.",
+    optDueSoonWindowTitle: "Maximum 'Due soon' window (days)",
+    optDueSoonWindowDesc:
+      "Upper cap in days (1–14) before the predicted due date for marking an item as 'Due soon'.",
+    aiTitle: "🤖 Local AI – Product Recognition & Grouping (On Demand)",
+    aiDesc:
+      "Use a local AI linked in Home Assistant (e.g. Ollama via AI Task or Conversation) to scan your tracked products on demand for typos, abbreviations, or synonyms and merge them with one click.",
+    aiSelectLabel: "Linked Home Assistant AI",
+    aiNoneOption: "— No AI selected —",
+    aiNoAgentsHint:
+      "No AI entity found in Home Assistant yet. Add e.g. the built-in Ollama integration under Settings → Devices & Services.",
+    aiAnalyzeBtn: "✨ Scan product names with AI",
+    aiAnalyzing: "⏳ AI is analyzing products…",
+    aiNoSuggestions:
+      "The AI found no duplicate or synonymous items—your product list already looks clean!",
+    aiMergeArrow: (src, dst) => `Merge “${src}” → into “${dst}”`,
+    aiSuggestedName: (name) => `Suggested name: ${name}`,
+    aiDismissBtn: "Dismiss",
+    toastAiMerged: "Merged items using AI suggestion.",
     modalClose: "Close",
     statCycle: "Effective cycle",
     statSpread: "Spread (p25–p75)",
@@ -949,6 +1087,17 @@ function createDemoUniverse(isDe) {
           p25: null,
           p75: null,
         }),
+        buildDemoItem({
+          key: "vollmilch-syn",
+          name: isDe ? "Bio-Vollmilch 1L" : "Organic Whole Milk 1L",
+          status: "learning",
+          cycle: null,
+          daysAgo: 2,
+          buyCount: 1,
+          confidence: "low",
+          p25: null,
+          p75: null,
+        }),
       ],
       purchases: [
         {
@@ -1062,6 +1211,25 @@ function createDemoUniverse(isDe) {
 
   return {
     selected_entry_id: "demo-supermarkt",
+    options: {
+      append_source_tag: false,
+      disappearance_counts_as_purchase: false,
+      auto_push_enabled: false,
+      auto_push_scope: "due_or_overdue",
+      auto_push_min_confidence: "medium",
+      max_due_soon_days: 5,
+      max_missed_cycles: 3.5,
+      max_iqr_ratio: 1.5,
+      quantity_factor_enabled: true,
+      ai_entity_id: "ai_task.ollama_demo",
+    },
+    ai_agents: [
+      {
+        entity_id: "ai_task.ollama_demo",
+        name: isDe ? "Ollama Lokale KI (Demo)" : "Ollama Local AI (Demo)",
+        kind: "ai_task",
+      },
+    ],
     lists,
   };
 }
@@ -1097,6 +1265,8 @@ function materializeDemoState(universe, isAdmin = true) {
     todo_entity_id: cur.todo_entity_id,
     entity_available: true,
     open_items_count: cur.base_open_count + onListCount,
+    options: { ...(universe.options || {}) },
+    ai_agents: universe.ai_agents || [],
     show_todoist_hint: false,
     counts: {
       overdue: fcs.filter((f) => f.status === "overdue" && !f.on_open_list).length,
@@ -1132,6 +1302,8 @@ class EinkaufsradarPanel extends HTMLElement {
     this._searchQuery = "";
     this._selectedKeys = new Set();
     this._detailItemKey = null;
+    this._aiSuggestions = null;
+    this._aiLoading = false;
     this._toastMsg = null;
     this._toastTimer = null;
     this._menuBtnEl = null;
@@ -1212,6 +1384,8 @@ class EinkaufsradarPanel extends HTMLElement {
     this._demoUniverse = createDemoUniverse(this._isDe());
     this._demoMode = true;
     this._drafts = {};
+    this._aiSuggestions = null;
+    this._aiLoading = false;
     this._activeTab = "suggestions";
     this._sugFilter = "actionable";
     this._selectedKeys.clear();
@@ -1222,6 +1396,8 @@ class EinkaufsradarPanel extends HTMLElement {
   _resetDemoMode() {
     this._demoUniverse = createDemoUniverse(this._isDe());
     this._drafts = {};
+    this._aiSuggestions = null;
+    this._aiLoading = false;
     this._selectedKeys.clear();
     this._detailItemKey = null;
     this._render();
@@ -1231,6 +1407,8 @@ class EinkaufsradarPanel extends HTMLElement {
     this._demoMode = false;
     this._demoUniverse = null;
     this._drafts = {};
+    this._aiSuggestions = null;
+    this._aiLoading = false;
     this._selectedKeys.clear();
     this._detailItemKey = null;
     this._render();
@@ -1305,12 +1483,17 @@ class EinkaufsradarPanel extends HTMLElement {
     if (this._demoMode) {
       const lst = this._currentDemoList();
       if (!lst) return;
+      const suffix = this._demoUniverse?.options?.append_source_tag
+        ? this._isDe()
+          ? " (von Einkaufsradar)"
+          : " (from Shopping Radar)"
+        : "";
       let addedCount = 0;
       for (const k of keys) {
         const fc = lst.forecasts.find((x) => x.item_key === k);
         if (fc && !fc.on_open_list) {
           fc.on_open_list = true;
-          fc.open_list_match = fc.display_name;
+          fc.open_list_match = `${fc.display_name}${suffix}`;
           addedCount += 1;
         }
         this._selectedKeys.delete(k);
@@ -1875,104 +2058,10 @@ class EinkaufsradarPanel extends HTMLElement {
         )
       );
 
-    const fileInput = h("input", {
-      type: "file",
-      accept: ".json,application/json",
-      style: { display: "none" },
-      onChange: async (ev) => {
-        const file = ev.target.files?.[0];
-        ev.target.value = "";
-        if (!file) return;
-        if (this._demoMode) {
-          this._showToast(t.demoImportBlocked);
-          return;
-        }
-        if (!window.confirm(t.importConfirm)) return;
-        try {
-          const txt = await file.text();
-          const parsed = JSON.parse(txt);
-          await this._hass.callWS({
-            type: "einkaufsradar/import_data",
-            entry_id: this._selectedEntryId,
-            payload: parsed,
-          });
-          this._showToast(t.toastSaved);
-        } catch (err) {
-          this._showToast(err?.message || "Import error");
-        }
-      },
-    });
-
-    const backupBox = isAdmin
-      ? h(
-          "div",
-          { className: "card-box" },
-          h("h3", null, t.backupTitle),
-          h(
-            "div",
-            { className: "form-row" },
-            h(
-              "button",
-              {
-                className: "btn",
-                type: "button",
-                onClick: async () => {
-                  try {
-                    const data = this._demoMode
-                      ? {
-                          demo: true,
-                          exported_at: new Date().toISOString(),
-                          purchases: st.purchases,
-                        }
-                      : await this._hass.callWS({
-                          type: "einkaufsradar/export_data",
-                          entry_id: this._selectedEntryId,
-                        });
-                    const blob = new Blob([JSON.stringify(data, null, 2)], {
-                      type: "application/json",
-                    });
-                    const url = URL.createObjectURL(blob);
-                    const prefix = this._demoMode
-                      ? "einkaufsradar-demo"
-                      : "einkaufsradar-backup";
-                    const a = h("a", {
-                      href: url,
-                      download: `${prefix}-${todayIsoLocal()}.json`,
-                    });
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  } catch (err) {
-                    this._showToast(err?.message || "Export error");
-                  }
-                },
-              },
-              t.exportBtn
-            ),
-            h(
-              "button",
-              {
-                className: "btn",
-                type: "button",
-                onClick: () => {
-                  if (this._demoMode) {
-                    this._showToast(t.demoImportBlocked);
-                    return;
-                  }
-                  fileInput.click();
-                },
-              },
-              t.importBtn
-            ),
-            fileInput
-          )
-        )
-      : null;
-
     return h(
       "section",
       null,
       manualBox,
-      backupBox,
       groups.length
         ? groups.map((g) =>
             g.batch_id && g.items.length >= 2
@@ -2030,6 +2119,507 @@ class EinkaufsradarPanel extends HTMLElement {
           )
         : this._renderEmptyWithDemoCta(t.emptyHistory, t)
     );
+  }
+
+  async _saveOptionsPatch(patch) {
+    const t = this._t();
+    if (this._demoMode) {
+      if (this._demoUniverse) {
+        this._demoUniverse.options = {
+          ...(this._demoUniverse.options || {}),
+          ...patch,
+        };
+      }
+      this._showToast(t.toastSaved);
+      return;
+    }
+    if (!this._hass || !this._selectedEntryId) return;
+    try {
+      const res = await this._hass.callWS({
+        type: "einkaufsradar/update_options",
+        entry_id: this._selectedEntryId,
+        ...patch,
+      });
+      if (this._state && res?.options) {
+        this._state.options = res.options;
+      }
+      this._showToast(t.toastSaved);
+    } catch (err) {
+      this._showToast(err?.message || "Error");
+    }
+  }
+
+  async _runAiMergeScan(aiEntityId) {
+    const t = this._t();
+    const isDe = this._isDe();
+    if (this._demoMode) {
+      const lst = this._currentDemoList();
+      const hasSrc = lst?.forecasts.find((x) => x.item_key === "vollmilch-syn");
+      const hasDst = lst?.forecasts.find((x) => x.item_key === "vollmilch");
+      this._aiSuggestions =
+        hasSrc && hasDst
+          ? [
+              {
+                source_key: hasSrc.item_key,
+                source_name: hasSrc.display_name,
+                target_key: hasDst.item_key,
+                target_name: hasDst.display_name,
+                suggested_name: hasDst.display_name,
+                reason: isDe
+                  ? "Gleicher Alltagsartikel (Vollmilch) – Schreibvariante mit Packungsgröße aus einzelnem Einkauf."
+                  : "Same everyday product (whole milk) – packaging label variant from a single buy.",
+              },
+            ]
+          : [];
+      this._render();
+      return;
+    }
+
+    if (!this._hass || !this._selectedEntryId) return;
+    this._aiLoading = true;
+    this._render();
+    try {
+      const res = await this._hass.callWS({
+        type: "einkaufsradar/ai_suggest_merges",
+        entry_id: this._selectedEntryId,
+        ai_entity_id: aiEntityId,
+      });
+      this._aiSuggestions = Array.isArray(res?.suggestions) ? res.suggestions : [];
+    } catch (err) {
+      this._showToast(err?.message || "AI error");
+    } finally {
+      this._aiLoading = false;
+      this._render();
+    }
+  }
+
+  async _applyAiMergeSuggestion(sug) {
+    const t = this._t();
+    if (this._demoMode) {
+      const lst = this._currentDemoList();
+      const target = lst?.forecasts.find((x) => x.item_key === sug.target_key);
+      if (lst && target) {
+        target.merged_aliases = [...(target.merged_aliases || []), sug.source_key];
+        if (sug.suggested_name) target.display_name = sug.suggested_name;
+        lst.forecasts = lst.forecasts.filter((x) => x.item_key !== sug.source_key);
+      }
+      this._aiSuggestions = (this._aiSuggestions || []).filter(
+        (x) => !(x.source_key === sug.source_key && x.target_key === sug.target_key)
+      );
+      this._showToast(t.toastAiMerged);
+      return;
+    }
+
+    if (!this._hass || !this._selectedEntryId) return;
+    try {
+      await this._hass.callWS({
+        type: "einkaufsradar/merge_items",
+        entry_id: this._selectedEntryId,
+        source_key: sug.source_key,
+        target_key: sug.target_key,
+      });
+      if (sug.suggested_name && sug.suggested_name !== sug.target_name) {
+        await this._hass.callWS({
+          type: "einkaufsradar/update_item",
+          entry_id: this._selectedEntryId,
+          item_key: sug.target_key,
+          custom_display_name: sug.suggested_name,
+        });
+      }
+      this._aiSuggestions = (this._aiSuggestions || []).filter(
+        (x) => !(x.source_key === sug.source_key && x.target_key === sug.target_key)
+      );
+      this._showToast(t.toastAiMerged);
+    } catch (err) {
+      this._showToast(err?.message || "Error");
+    }
+  }
+
+  _renderSettingsTab(st, t, _isDe) {
+    const isAdmin = Boolean(st?.is_admin);
+    const opts = st?.options || {
+      append_source_tag: Boolean(st?.append_source_tag),
+      disappearance_counts_as_purchase: Boolean(st?.disappearance_counts_as_purchase),
+      auto_push_enabled: false,
+      auto_push_scope: "due_or_overdue",
+      auto_push_min_confidence: "medium",
+      max_due_soon_days: 5,
+      quantity_factor_enabled: true,
+      ai_entity_id: "",
+    };
+    const aiAgents = Array.isArray(st?.ai_agents) ? st.ai_agents : [];
+    const currentAiId =
+      opts.ai_entity_id || (aiAgents.length === 1 ? aiAgents[0].entity_id : "");
+
+    const makeToggleRow = (optKey, title, desc) =>
+      h(
+        "div",
+        { className: "setting-row" },
+        h(
+          "div",
+          { className: "setting-info" },
+          h("div", { className: "setting-title" }, title),
+          h("div", { className: "setting-desc" }, desc)
+        ),
+        h(
+          "div",
+          { className: "setting-control" },
+          h("input", {
+            className: "setting-chk",
+            type: "checkbox",
+            "data-key": `opt-${optKey}`,
+            checked: Boolean(opts[optKey]),
+            disabled: !isAdmin,
+            onChange: (ev) => {
+              this._saveOptionsPatch({ [optKey]: Boolean(ev.target.checked) });
+            },
+          })
+        )
+      );
+
+    const optionsCard = h(
+      "div",
+      { className: "card-box" },
+      h("h3", null, t.settingsListTitle),
+      !isAdmin
+        ? h(
+            "div",
+            { className: "setting-desc", style: { marginBottom: "10px" } },
+            t.settingsAdminNote
+          )
+        : null,
+      makeToggleRow("append_source_tag", t.optSourceTagTitle, t.optSourceTagDesc),
+      makeToggleRow(
+        "disappearance_counts_as_purchase",
+        t.optTodoistTitle,
+        t.optTodoistDesc
+      ),
+      makeToggleRow("auto_push_enabled", t.optAutoPushTitle, t.optAutoPushDesc),
+      opts.auto_push_enabled
+        ? h(
+            "div",
+            { className: "setting-row" },
+            h(
+              "div",
+              { className: "setting-info" },
+              h("div", { className: "setting-title" }, t.optAutoPushScopeTitle)
+            ),
+            h(
+              "div",
+              { className: "setting-control" },
+              h(
+                "select",
+                {
+                  className: "select-input",
+                  disabled: !isAdmin,
+                  onChange: (ev) =>
+                    this._saveOptionsPatch({ auto_push_scope: ev.target.value }),
+                },
+                [
+                  ["overdue", t.scopeOverdue],
+                  ["due_or_overdue", t.scopeDueOrOverdue],
+                  ["overdue_and_due_soon", t.scopeAllDueSoon],
+                ].map(([val, lbl]) =>
+                  h("option", { value: val, selected: opts.auto_push_scope === val }, lbl)
+                )
+              )
+            )
+          )
+        : null,
+      opts.auto_push_enabled
+        ? h(
+            "div",
+            { className: "setting-row" },
+            h(
+              "div",
+              { className: "setting-info" },
+              h("div", { className: "setting-title" }, t.optAutoPushConfTitle)
+            ),
+            h(
+              "div",
+              { className: "setting-control" },
+              h(
+                "select",
+                {
+                  className: "select-input",
+                  disabled: !isAdmin,
+                  onChange: (ev) =>
+                    this._saveOptionsPatch({
+                      auto_push_min_confidence: ev.target.value,
+                    }),
+                },
+                [
+                  ["low", t.confOptLow],
+                  ["medium", t.confOptMed],
+                  ["high", t.confOptHigh],
+                ].map(([val, lbl]) =>
+                  h(
+                    "option",
+                    { value: val, selected: opts.auto_push_min_confidence === val },
+                    lbl
+                  )
+                )
+              )
+            )
+          )
+        : null,
+      makeToggleRow("quantity_factor_enabled", t.optQtyFactorTitle, t.optQtyFactorDesc),
+      h(
+        "div",
+        { className: "setting-row" },
+        h(
+          "div",
+          { className: "setting-info" },
+          h("div", { className: "setting-title" }, t.optDueSoonWindowTitle),
+          h("div", { className: "setting-desc" }, t.optDueSoonWindowDesc)
+        ),
+        h(
+          "div",
+          { className: "setting-control" },
+          h("input", {
+            className: "text-input",
+            type: "number",
+            "data-key": "opt-max-due-soon",
+            min: "1",
+            max: "14",
+            step: "1",
+            value: String(opts.max_due_soon_days ?? 5),
+            disabled: !isAdmin,
+            style: { width: "74px" },
+            onChange: (ev) => {
+              const v = Math.max(1, Math.min(14, Number(ev.target.value || 5)));
+              this._saveOptionsPatch({ max_due_soon_days: Math.round(v) });
+            },
+          })
+        )
+      )
+    );
+
+    const aiSelect = h(
+      "select",
+      {
+        className: "select-input",
+        "data-key": "opt-ai-entity",
+        disabled: !isAdmin || !aiAgents.length,
+        style: { flex: "1 1 240px" },
+        onChange: (ev) => {
+          this._saveOptionsPatch({ ai_entity_id: ev.target.value });
+        },
+      },
+      h("option", { value: "", selected: !currentAiId }, t.aiNoneOption),
+      aiAgents.map((ag) =>
+        h(
+          "option",
+          { value: ag.entity_id, selected: ag.entity_id === currentAiId },
+          ag.name
+        )
+      )
+    );
+
+    const aiCard = h(
+      "div",
+      { className: "card-box" },
+      h("h3", null, t.aiTitle),
+      h(
+        "div",
+        { className: "setting-desc", style: { marginBottom: "12px" } },
+        t.aiDesc
+      ),
+      !aiAgents.length
+        ? h(
+            "div",
+            { className: "banner", style: { marginBottom: "10px" } },
+            t.aiNoAgentsHint
+          )
+        : null,
+      h(
+        "div",
+        { className: "form-row" },
+        aiSelect,
+        h(
+          "button",
+          {
+            className: "btn btn-primary",
+            type: "button",
+            disabled: !isAdmin || this._aiLoading || (!currentAiId && !aiSelect.value),
+            onClick: () => {
+              const chosen = aiSelect.value || currentAiId;
+              if (chosen) this._runAiMergeScan(chosen);
+            },
+          },
+          this._aiLoading ? t.aiAnalyzing : t.aiAnalyzeBtn
+        )
+      ),
+      Array.isArray(this._aiSuggestions)
+        ? this._aiSuggestions.length
+          ? h(
+              "div",
+              null,
+              this._aiSuggestions.map((sug) =>
+                h(
+                  "div",
+                  { className: "ai-sug-card" },
+                  h(
+                    "div",
+                    { className: "setting-info" },
+                    h(
+                      "div",
+                      { className: "setting-title" },
+                      t.aiMergeArrow(sug.source_name, sug.target_name)
+                    ),
+                    sug.suggested_name
+                      ? h(
+                          "div",
+                          { className: "setting-desc" },
+                          t.aiSuggestedName(sug.suggested_name)
+                        )
+                      : null,
+                    sug.reason
+                      ? h("div", { className: "setting-desc" }, sug.reason)
+                      : null
+                  ),
+                  h(
+                    "div",
+                    { className: "setting-control" },
+                    h(
+                      "button",
+                      {
+                        className: "btn btn-primary",
+                        type: "button",
+                        disabled: !isAdmin,
+                        onClick: () => this._applyAiMergeSuggestion(sug),
+                      },
+                      t.mergeBtn
+                    ),
+                    h(
+                      "button",
+                      {
+                        className: "btn",
+                        type: "button",
+                        onClick: () => {
+                          this._aiSuggestions = (this._aiSuggestions || []).filter(
+                            (x) =>
+                              !(
+                                x.source_key === sug.source_key &&
+                                x.target_key === sug.target_key
+                              )
+                          );
+                          this._render();
+                        },
+                      },
+                      t.aiDismissBtn
+                    )
+                  )
+                )
+              )
+            )
+          : h(
+              "div",
+              { className: "setting-desc", style: { marginTop: "12px" } },
+              t.aiNoSuggestions
+            )
+        : null
+    );
+
+    const fileInput = h("input", {
+      type: "file",
+      accept: ".json,application/json",
+      style: { display: "none" },
+      onChange: async (ev) => {
+        const file = ev.target.files?.[0];
+        ev.target.value = "";
+        if (!file) return;
+        if (this._demoMode) {
+          this._showToast(t.demoImportBlocked);
+          return;
+        }
+        if (!window.confirm(t.importConfirm)) return;
+        try {
+          const txt = await file.text();
+          const parsed = JSON.parse(txt);
+          await this._hass.callWS({
+            type: "einkaufsradar/import_data",
+            entry_id: this._selectedEntryId,
+            payload: parsed,
+          });
+          this._showToast(t.toastSaved);
+        } catch (err) {
+          this._showToast(err?.message || "Import error");
+        }
+      },
+    });
+
+    const backupCard = h(
+      "div",
+      { className: "card-box" },
+      h("h3", null, t.backupTitle),
+      h(
+        "div",
+        { className: "setting-desc", style: { marginBottom: "12px" } },
+        t.backupDesc
+      ),
+      h(
+        "div",
+        { className: "form-row" },
+        h(
+          "button",
+          {
+            className: "btn btn-primary",
+            type: "button",
+            disabled: !isAdmin,
+            onClick: async () => {
+              try {
+                const data = this._demoMode
+                  ? {
+                      demo: true,
+                      exported_at: new Date().toISOString(),
+                      purchases: st.purchases,
+                    }
+                  : await this._hass.callWS({
+                      type: "einkaufsradar/export_data",
+                      entry_id: this._selectedEntryId,
+                    });
+                const blob = new Blob([JSON.stringify(data, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const prefix = this._demoMode
+                  ? "einkaufsradar-demo"
+                  : "einkaufsradar-backup";
+                const a = h("a", {
+                  href: url,
+                  download: `${prefix}-${todayIsoLocal()}.json`,
+                });
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                this._showToast(err?.message || "Export error");
+              }
+            },
+          },
+          t.exportBtn
+        ),
+        h(
+          "button",
+          {
+            className: "btn",
+            type: "button",
+            disabled: !isAdmin,
+            onClick: () => {
+              if (this._demoMode) {
+                this._showToast(t.demoImportBlocked);
+                return;
+              }
+              fileInput.click();
+            },
+          },
+          t.importBtn
+        ),
+        fileInput
+      )
+    );
+
+    return h("section", null, optionsCard, aiCard, backupCard);
   }
 
   _closeDetailModal() {
@@ -2585,6 +3175,7 @@ class EinkaufsradarPanel extends HTMLElement {
         ["suggestions", t.tabSuggestions],
         ["products", t.tabProducts],
         ["history", t.tabHistory],
+        ["settings", t.tabSettings],
       ].map(([id, label]) =>
         h(
           "button",
@@ -2606,6 +3197,8 @@ class EinkaufsradarPanel extends HTMLElement {
       tabContent = this._renderSuggestionsTab(st, t, isDe);
     } else if (this._activeTab === "products") {
       tabContent = this._renderProductsTab(st, t, isDe);
+    } else if (this._activeTab === "settings") {
+      tabContent = this._renderSettingsTab(st, t, isDe);
     } else {
       tabContent = this._renderHistoryTab(st, t, isDe);
     }

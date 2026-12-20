@@ -11,6 +11,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_AI_ENTITY_ID,
+    CONF_APPEND_SOURCE_TAG,
     CONF_AUTO_PUSH_ENABLED,
     CONF_AUTO_PUSH_MIN_CONFIDENCE,
     CONF_AUTO_PUSH_SCOPE,
@@ -21,6 +23,8 @@ from .const import (
     CONF_MAX_MISSED_CYCLES,
     CONF_QUANTITY_FACTOR_ENABLED,
     CONF_TODO_ENTITY_ID,
+    DEFAULT_AI_ENTITY_ID,
+    DEFAULT_APPEND_SOURCE_TAG,
     DEFAULT_AUTO_PUSH_ENABLED,
     DEFAULT_AUTO_PUSH_MIN_CONFIDENCE,
     DEFAULT_AUTO_PUSH_SCOPE,
@@ -116,6 +120,10 @@ def _build_options_schema(current: dict[str, Any]) -> vol.Schema:
                     current.get(CONF_QUANTITY_FACTOR_ENABLED, DEFAULT_QUANTITY_FACTOR_ENABLED)
                 ),
             ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_APPEND_SOURCE_TAG,
+                default=bool(current.get(CONF_APPEND_SOURCE_TAG, DEFAULT_APPEND_SOURCE_TAG)),
+            ): selector.BooleanSelector(),
         }
     )
 
@@ -199,6 +207,8 @@ class EinkaufsradarConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_MAX_MISSED_CYCLES: DEFAULT_MAX_MISSED_CYCLES,
                         CONF_MAX_IQR_RATIO: DEFAULT_MAX_IQR_RATIO,
                         CONF_QUANTITY_FACTOR_ENABLED: DEFAULT_QUANTITY_FACTOR_ENABLED,
+                        CONF_APPEND_SOURCE_TAG: DEFAULT_APPEND_SOURCE_TAG,
+                        CONF_AI_ENTITY_ID: DEFAULT_AI_ENTITY_ID,
                     },
                 )
 
@@ -228,7 +238,8 @@ class EinkaufsradarOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            merged = {**self.config_entry.options, **user_input}
+            return self.async_create_entry(title="", data=merged)
 
         return self.async_show_form(
             step_id="init",

@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an **Einkaufsradar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.2.0 (2026-12-20)
+
+### Neu (Added)
+- **Neuer Tab „⚙️ Einstellungen“ im Seitenleisten-Panel:** Alle Einkaufslisten- und Prognose-Optionen lassen sich jetzt direkt im Panel ändern – ohne Umweg über die Integrations-Optionen.
+- **JSON-Export & -Import prominent unter „⚙️ Einstellungen“:** Alle gelernten Käufe, Produkt-Zusammenführungen (Aliase) und Artikel-Einstellungen bequem als JSON-Backup herunterladen oder wieder einspielen.
+- **Option „Zusatz `(von Einkaufsradar)` beim Hinzufügen anhängen“:** Kennzeichnet auf Wunsch automatisch, welche Einträge von Einkaufsradar auf die Einkaufsliste gesetzt wurden (z. B. `Vollmilch (von Einkaufsradar)`). Beim späteren Abhaken filtert der Parser den Zusatz automatisch wieder heraus, sodass kein Duplikat-Produkt entsteht.
+- **🤖 Lokale KI – Artikel erkennen & zusammenfassen (bei Bedarf):** Unterstützt jede in Home Assistant verknüpfte lokale KI (`ai_task.*` oder `conversation.*`, z. B. Ollama), um Tippfehler, Abkürzungen und Synonyme in gelernten Artikelnamen auf Knopfdruck zu finden und per 1-Klick zusammenzuführen (auch in der Demo-Ansicht interaktiv testbar).
+
 ## v0.1.2 (2026-12-20)
 
 ### Behoben (Fixed)

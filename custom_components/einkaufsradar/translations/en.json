@@ -30,7 +30,8 @@
           "max_due_soon_days": "Maximum due-soon preview window (days)",
           "max_missed_cycles": "Mark items inactive after N missed cycles",
           "max_iqr_ratio": "Maximum spread ratio (IQR / median) before marking erratic",
-          "quantity_factor_enabled": "Stretch next due date when a larger quantity is bought"
+          "quantity_factor_enabled": "Stretch next due date when a larger quantity is bought",
+          "append_source_tag": "Append “(from Shopping Radar)” when adding items to the shopping list"
         }
       }
     }

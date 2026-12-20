@@ -11,8 +11,68 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_UPDATED
+from .ai_assist import async_suggest_ai_merges, list_available_ai_agents
+from .const import (
+    CONF_AI_ENTITY_ID,
+    CONF_APPEND_SOURCE_TAG,
+    CONF_AUTO_PUSH_ENABLED,
+    CONF_AUTO_PUSH_MIN_CONFIDENCE,
+    CONF_AUTO_PUSH_SCOPE,
+    CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+    CONF_MAX_DUE_SOON_DAYS,
+    CONF_MAX_IQR_RATIO,
+    CONF_MAX_MISSED_CYCLES,
+    CONF_QUANTITY_FACTOR_ENABLED,
+    DEFAULT_AI_ENTITY_ID,
+    DEFAULT_APPEND_SOURCE_TAG,
+    DEFAULT_AUTO_PUSH_ENABLED,
+    DEFAULT_AUTO_PUSH_MIN_CONFIDENCE,
+    DEFAULT_AUTO_PUSH_SCOPE,
+    DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+    DEFAULT_MAX_DUE_SOON_DAYS,
+    DEFAULT_MAX_IQR_RATIO,
+    DEFAULT_MAX_MISSED_CYCLES,
+    DEFAULT_QUANTITY_FACTOR_ENABLED,
+    DOMAIN,
+    SIGNAL_UPDATED,
+    VALID_CONFIDENCE_TIERS,
+    VALID_PUSH_SCOPES,
+)
 from .matching import normalize_and_extract, resolve_canonical_key
+
+
+def _serialize_entry_options(entry: Any) -> dict[str, Any]:
+    """Return normalized options dict for the Panel Settings tab."""
+    opts = dict(entry.options)
+    return {
+        CONF_APPEND_SOURCE_TAG: bool(
+            opts.get(CONF_APPEND_SOURCE_TAG, DEFAULT_APPEND_SOURCE_TAG)
+        ),
+        CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE: bool(
+            opts.get(
+                CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+                DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+            )
+        ),
+        CONF_AUTO_PUSH_ENABLED: bool(
+            opts.get(CONF_AUTO_PUSH_ENABLED, DEFAULT_AUTO_PUSH_ENABLED)
+        ),
+        CONF_AUTO_PUSH_SCOPE: str(opts.get(CONF_AUTO_PUSH_SCOPE, DEFAULT_AUTO_PUSH_SCOPE)),
+        CONF_AUTO_PUSH_MIN_CONFIDENCE: str(
+            opts.get(CONF_AUTO_PUSH_MIN_CONFIDENCE, DEFAULT_AUTO_PUSH_MIN_CONFIDENCE)
+        ),
+        CONF_MAX_DUE_SOON_DAYS: int(
+            opts.get(CONF_MAX_DUE_SOON_DAYS, DEFAULT_MAX_DUE_SOON_DAYS)
+        ),
+        CONF_MAX_MISSED_CYCLES: float(
+            opts.get(CONF_MAX_MISSED_CYCLES, DEFAULT_MAX_MISSED_CYCLES)
+        ),
+        CONF_MAX_IQR_RATIO: float(opts.get(CONF_MAX_IQR_RATIO, DEFAULT_MAX_IQR_RATIO)),
+        CONF_QUANTITY_FACTOR_ENABLED: bool(
+            opts.get(CONF_QUANTITY_FACTOR_ENABLED, DEFAULT_QUANTITY_FACTOR_ENABLED)
+        ),
+        CONF_AI_ENTITY_ID: str(opts.get(CONF_AI_ENTITY_ID, DEFAULT_AI_ENTITY_ID) or ""),
+    }
 
 
 def _loaded_entries(hass: HomeAssistant) -> list[Any]:
@@ -130,6 +190,8 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_unmerge_alias)
     websocket_api.async_register_command(hass, ws_export_data)
     websocket_api.async_register_command(hass, ws_import_data)
+    websocket_api.async_register_command(hass, ws_update_options)
+    websocket_api.async_register_command(hass, ws_ai_suggest_merges)
 
 
 @websocket_api.websocket_command(
@@ -176,6 +238,7 @@ def ws_get_state(
                 "entries": [],
                 "is_admin": is_admin,
                 "selected_entry_id": None,
+                "ai_agents": list_available_ai_agents(hass),
             },
         )
         return
@@ -201,6 +264,9 @@ def ws_get_state(
             "entity_available": snap.entity_available,
             "open_items_count": snap.open_items_count,
             "disappearance_counts_as_purchase": coord.disappearance_counts_as_purchase,
+            "append_source_tag": coord.append_source_tag,
+            "options": _serialize_entry_options(entry),
+            "ai_agents": list_available_ai_agents(hass),
             "show_todoist_hint": snap.show_todoist_hint,
             "counts": {
                 "overdue": snap.overdue_count,
@@ -505,3 +571,113 @@ async def ws_import_data(
         connection.send_error(msg["id"], "invalid_import", str(err))
         return
     connection.send_result(msg["id"], {"imported": counts})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/update_options",
+        vol.Required("entry_id"): str,
+        vol.Optional(CONF_APPEND_SOURCE_TAG): bool,
+        vol.Optional(CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE): bool,
+        vol.Optional(CONF_AUTO_PUSH_ENABLED): bool,
+        vol.Optional(CONF_AUTO_PUSH_SCOPE): vol.In(VALID_PUSH_SCOPES),
+        vol.Optional(CONF_AUTO_PUSH_MIN_CONFIDENCE): vol.In(VALID_CONFIDENCE_TIERS),
+        vol.Optional(CONF_MAX_DUE_SOON_DAYS): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=14)
+        ),
+        vol.Optional(CONF_MAX_MISSED_CYCLES): vol.All(
+            vol.Coerce(float), vol.Range(min=1.5, max=10.0)
+        ),
+        vol.Optional(CONF_MAX_IQR_RATIO): vol.All(
+            vol.Coerce(float), vol.Range(min=0.5, max=5.0)
+        ),
+        vol.Optional(CONF_QUANTITY_FACTOR_ENABLED): bool,
+        vol.Optional(CONF_AI_ENTITY_ID): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+async def ws_update_options(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Update list & panel options live without reloading the config entry (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+
+    option_keys = (
+        CONF_APPEND_SOURCE_TAG,
+        CONF_DISAPPEARANCE_COUNTS_AS_PURCHASE,
+        CONF_AUTO_PUSH_ENABLED,
+        CONF_AUTO_PUSH_SCOPE,
+        CONF_AUTO_PUSH_MIN_CONFIDENCE,
+        CONF_MAX_DUE_SOON_DAYS,
+        CONF_MAX_IQR_RATIO,
+        CONF_MAX_MISSED_CYCLES,
+        CONF_QUANTITY_FACTOR_ENABLED,
+        CONF_AI_ENTITY_ID,
+    )
+    updated = dict(entry.options)
+    for k in option_keys:
+        if k in msg:
+            val = msg[k]
+            if k == CONF_AI_ENTITY_ID:
+                updated[k] = str(val or "").strip()
+            else:
+                updated[k] = val
+
+    hass.config_entries.async_update_entry(entry, options=updated)
+    connection.send_result(msg["id"], {"options": _serialize_entry_options(entry)})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "einkaufsradar/ai_suggest_merges",
+        vol.Required("entry_id"): str,
+        vol.Optional(CONF_AI_ENTITY_ID): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+async def ws_ai_suggest_merges(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Run on-demand local-AI product recognition & merge suggestions (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+
+    chosen_ai = str(
+        msg.get(CONF_AI_ENTITY_ID) or entry.options.get(CONF_AI_ENTITY_ID) or ""
+    ).strip()
+    if not chosen_ai:
+        connection.send_error(
+            msg["id"],
+            "no_ai_entity",
+            "Please select a linked Home Assistant AI entity first.",
+        )
+        return
+
+    if chosen_ai != str(entry.options.get(CONF_AI_ENTITY_ID) or ""):
+        updated = dict(entry.options)
+        updated[CONF_AI_ENTITY_ID] = chosen_ai
+        hass.config_entries.async_update_entry(entry, options=updated)
+
+    snap = entry.runtime_data.coordinator.data
+    try:
+        suggestions = await async_suggest_ai_merges(
+            hass,
+            ai_entity_id=chosen_ai,
+            forecasts=list(snap.forecasts),
+            language=hass.config.language or "de",
+        )
+    except Exception as err:  # noqa: BLE001
+        connection.send_error(msg["id"], "ai_error", str(err))
+        return
+
+    connection.send_result(msg["id"], {"suggestions": suggestions})
+

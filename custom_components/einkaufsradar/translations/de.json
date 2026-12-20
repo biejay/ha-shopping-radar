@@ -30,7 +30,8 @@
           "max_due_soon_days": "Maximales Vorwarnfenster für Bald fällig (Tage)",
           "max_missed_cycles": "Artikel nach N verpassten Zyklen als inaktiv einstufen",
           "max_iqr_ratio": "Maximale Streuung (IQR / Median) vor Einstufung als unregelmäßig",
-          "quantity_factor_enabled": "Nächste Fälligkeit bei größeren Kaufmengen strecken"
+          "quantity_factor_enabled": "Nächste Fälligkeit bei größeren Kaufmengen strecken",
+          "append_source_tag": "Beim Hinzufügen zur Einkaufsliste „(von Einkaufsradar)“ anhängen"
         }
       }
     }

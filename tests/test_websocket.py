@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.components.todo import TodoItem, TodoItemStatus
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockUser
 
@@ -211,5 +211,157 @@ async def test_websocket_household_user_vs_admin_permissions(
     bad_dt, _ = await _recv_until_id(client, 31)
     assert bad_dt["success"] is False
     assert bad_dt["error"]["code"] == "invalid_input"
+
+    # Household user also CANNOT call update_options or ai_suggest_merges
+    for idx, cmd in enumerate(
+        [
+            {
+                "type": "einkaufsradar/update_options",
+                "entry_id": entry.entry_id,
+                "append_source_tag": True,
+            },
+            {
+                "type": "einkaufsradar/ai_suggest_merges",
+                "entry_id": entry.entry_id,
+                "ai_entity_id": "ai_task.local",
+            },
+        ],
+        start=40,
+    ):
+        await client.send_json({"id": idx, **cmd})
+        resp, _ = await _recv_until_id(client, idx)
+        assert resp["success"] is False
+        assert resp["error"]["code"] == "unauthorized"
+
+    await client.close()
+
+
+async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
+    hass: HomeAssistant,
+    hass_ws_client,
+    register_todo_entity,
+) -> None:
+    """Enabling append_source_tag appends suffix without duplicates, and AI merges work."""
+    hass.config.language = "de"
+    todo_entity = await register_todo_entity("wocheneinkauf", "Wocheneinkauf")
+    entry = await _setup_entry(hass, "todo.wocheneinkauf")
+
+    # Register mock local AI Task entity + built-in rule-based conversation entity
+    hass.states.async_set("ai_task.ollama_lokal", "idle", {"friendly_name": "Ollama Lokal"})
+    hass.states.async_set(
+        "conversation.home_assistant", "idle", {"friendly_name": "Home Assistant"}
+    )
+
+    async def _mock_ai_generate_data(call: ServiceCall) -> dict[str, Any]:
+        assert call.data["entity_id"] == "ai_task.ollama_lokal"
+        return {
+            "conversation_id": "c-1",
+            "data": (
+                "<think>Prüfe Produkte...</think>\n```json\n"
+                '[{"source_key":"spüli","target_key":"spülmittel",'
+                '"suggested_name":"Spülmittel","reason":"Abkürzung"},'
+                '{"source_key":"gibts_nicht","target_key":"spülmittel","reason":"Halluzination"}]\n'
+                "```"
+            ),
+        }
+
+    hass.services.async_register(
+        "ai_task",
+        "generate_data",
+        _mock_ai_generate_data,
+        supports_response=SupportsResponse.ONLY,
+    )
+
+    client = await hass_ws_client(hass)
+
+    # 1. Seed two products ('Spülmittel' and 'Spüli')
+    for idx, name in enumerate(("Spülmittel", "Spüli"), start=1):
+        await client.send_json(
+            {
+                "id": idx,
+                "type": "einkaufsradar/record_purchase",
+                "entry_id": entry.entry_id,
+                "summary": name,
+                "purchase_date": "2026-12-10",
+            }
+        )
+        r, _ = await _recv_until_id(client, idx)
+        assert r["success"] is True
+
+    # 2. Enable append_source_tag via einkaufsradar/update_options
+    await client.send_json(
+        {
+            "id": 10,
+            "type": "einkaufsradar/update_options",
+            "entry_id": entry.entry_id,
+            "append_source_tag": True,
+        }
+    )
+    opt_res, _ = await _recv_until_id(client, 10)
+    assert opt_res["success"] is True
+    assert opt_res["result"]["options"]["append_source_tag"] is True
+
+    # 3. Add 'spülmittel' to list -> must receive '(von Einkaufsradar)' AND match on_open_list!
+    await client.send_json(
+        {
+            "id": 11,
+            "type": "einkaufsradar/add_to_list",
+            "entry_id": entry.entry_id,
+            "item_keys": ["spülmittel"],
+        }
+    )
+    add_res, _ = await _recv_until_id(client, 11)
+    assert add_res["success"] is True
+    assert add_res["result"]["added"] == ["Spülmittel (von Einkaufsradar)"]
+
+    # Attempting to add again must skip as duplicate (matching strips '(von Einkaufsradar)')!
+    await client.send_json(
+        {
+            "id": 12,
+            "type": "einkaufsradar/add_to_list",
+            "entry_id": entry.entry_id,
+            "item_keys": ["spülmittel"],
+        }
+    )
+    dup_res, _ = await _recv_until_id(client, 12)
+    assert dup_res["result"]["added"] == []
+    assert dup_res["result"]["skipped_existing"] == ["Spülmittel"]
+
+    # Checking off 'Spülmittel (von Einkaufsradar)' records buy under 'spülmittel', no duplicate!
+    added_uid = todo_entity._attr_todo_items[0].uid
+    await hass.services.async_call(
+        "todo",
+        "update_item",
+        {"entity_id": "todo.wocheneinkauf", "item": added_uid, "status": "completed"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+
+    await client.send_json(
+        {"id": 13, "type": "einkaufsradar/get_state", "entry_id": entry.entry_id}
+    )
+    st_res, _ = await _recv_until_id(client, 13)
+    st_data = st_res["result"]
+    # Only 'ai_task.ollama_lokal' listed (rule-based 'conversation.home_assistant' filtered out)
+    assert [a["entity_id"] for a in st_data["ai_agents"]] == ["ai_task.ollama_lokal"]
+    spuelmittel_fc = next(f for f in st_data["forecasts"] if f["item_key"] == "spülmittel")
+    assert spuelmittel_fc["total_purchases"] == 2
+    assert spuelmittel_fc["display_name"] == "Spülmittel"
+
+    # 4. Run on-demand local AI merge suggestions
+    await client.send_json(
+        {
+            "id": 14,
+            "type": "einkaufsradar/ai_suggest_merges",
+            "entry_id": entry.entry_id,
+            "ai_entity_id": "ai_task.ollama_lokal",
+        }
+    )
+    ai_res, _ = await _recv_until_id(client, 14)
+    assert ai_res["success"] is True
+    sugs = ai_res["result"]["suggestions"]
+    assert len(sugs) == 1
+    assert sugs[0]["source_key"] == "spüli"
+    assert sugs[0]["target_key"] == "spülmittel"
 
     await client.close()

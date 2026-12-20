@@ -360,15 +360,22 @@ def _format_clean_display(cleaned_text: str) -> str:
     return s
 
 
+_RE_SOURCE_SUFFIX = re.compile(
+    r"\s*(?:[\(\[\-–—]\s*)?(?:von\s+einkaufsradar|from\s+shopping\s+radar)\s*[\)\]]?\s*$",
+    re.IGNORECASE,
+)
+
+
 def normalize_and_extract(summary: str, description: str | None = None) -> ParsedItem:
     """
     Single unified parser for both purchase learning and open-list duplicate detection.
 
-    Extracts quantity (from summary and/or Bring!-style TodoItem.description), strips only
-    non-distinguishing packaging/label tokens, preserves distinguishing modifiers (vegan,
-    hell, dunkel, fat percentages, etc.), and normalizes DE/EN singular/plural forms.
+    Extracts quantity (from summary and/or Bring!-style TodoItem.description), strips any
+    trailing 'von Einkaufsradar' / 'from Shopping Radar' tag, strips non-distinguishing
+    packaging/label tokens, preserves distinguishing modifiers (vegan, hell, dunkel, fat
+    percentages, etc.), and normalizes DE/EN singular/plural forms.
     """
-    raw = (summary or "").strip()
+    raw = _RE_SOURCE_SUFFIX.sub("", (summary or "").strip()).strip()
     if not raw:
         return ParsedItem(canonical_key="", clean_display="", quantity=1.0)
 

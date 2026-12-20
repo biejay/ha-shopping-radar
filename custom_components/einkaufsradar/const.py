@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final[str] = "einkaufsradar"
-VERSION: Final[str] = "0.1.2"
+VERSION: Final[str] = "0.2.0"
 
 STATIC_URL_BASE: Final[str] = "/einkaufsradar_static"
 PANEL_URL_PATH: Final[str] = "einkaufsradar"
@@ -32,6 +32,8 @@ CONF_MAX_DUE_SOON_DAYS: Final[str] = "max_due_soon_days"
 CONF_MAX_MISSED_CYCLES: Final[str] = "max_missed_cycles"
 CONF_MAX_IQR_RATIO: Final[str] = "max_iqr_ratio"
 CONF_QUANTITY_FACTOR_ENABLED: Final[str] = "quantity_factor_enabled"
+CONF_APPEND_SOURCE_TAG: Final[str] = "append_source_tag"
+CONF_AI_ENTITY_ID: Final[str] = "ai_entity_id"
 
 # Option defaults
 DEFAULT_DISAPPEARANCE_COUNTS_AS_PURCHASE: Final[bool] = False
@@ -42,6 +44,11 @@ DEFAULT_MAX_DUE_SOON_DAYS: Final[int] = 5
 DEFAULT_MAX_MISSED_CYCLES: Final[float] = 3.5
 DEFAULT_MAX_IQR_RATIO: Final[float] = 1.5
 DEFAULT_QUANTITY_FACTOR_ENABLED: Final[bool] = True
+DEFAULT_APPEND_SOURCE_TAG: Final[bool] = False
+DEFAULT_AI_ENTITY_ID: Final[str] = ""
+
+SOURCE_SUFFIX_DE: Final[str] = " (von Einkaufsradar)"
+SOURCE_SUFFIX_EN: Final[str] = " (from Shopping Radar)"
 
 # Fixed engine constants
 UNDO_WINDOW_SECONDS: Final[int] = 600  # 10 minutes
