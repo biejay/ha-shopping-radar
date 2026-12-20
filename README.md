@@ -19,7 +19,7 @@ It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfort
   - **2nd purchase**: *Early trend* preview (clamped to ≥ 2 days, capped at *Due soon*, never triggers false overdue spam).
   - **3+ / 4+ / 8+ purchase days**: *Low*, *Medium*, and *High* confidence tiers.
 - **Unified DE/EN Plural & Quantity Matching**: Understands `Gurke`/`Gurken`, `Ei`/`Eier`, `Tomato`/`Tomatoes`, `2x Milk`, `2 Milk`, `Milk (2)`, and Bring! `description` quantities while keeping `Vegane Butter` ≠ `Butter` and `Brot hell` ≠ `Brot dunkel` strictly separate.
-- **Full-Screen Sidebar Panel + Compact Card**: Visual cycle progress bars, multi-select bulk push to shopping list, `+3d` / `+7d` snooze ("still in stock"), 10-minute accidental check-off undo, 1-click batch undo, manual off-list purchase entry, product merge (aliases), and JSON backup export/import.
+- **Full-Screen Sidebar Panel + Compact Card**: Visual cycle progress bars, multi-select bulk push to shopping list, `+3d` / `+7d` snooze ("still in stock"), 10-minute accidental check-off undo, 1-click batch undo, manual off-list purchase entry, product merge (aliases), JSON backup export/import, and a **1-click interactive Demo Preview Mode** (`✨ Demo preview`) so new users can immediately explore how the radar looks after weeks of collected data without touching their real list.
 
 ### Installation (Home Assistant 2026.11+ Marketplace & HACS 2026.3+)
 1. Open **Settings → Marketplace** (or **HACS** on Home Assistant 2026.3–2026.10).
@@ -45,7 +45,7 @@ It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfort
 **Einkaufsradar** erweitert jede bestehende Home-Assistant-Einkaufsliste (`todo.*`) um eine intelligente, komplett wartungsfreie Kaufintervall-Prognose:
 1. **Einfach wie gewohnt einkaufen**: Wenn du auf deiner Einkaufsliste einen Artikel abhakst, erkennt Einkaufsradar den Einkauf automatisch.
 2. **Statistische Fälligkeits-Prognose**: Aus den Abständen berechnet Einkaufsradar ausreißer-robust (Median, IQR-Streuungsfilter, Mengenfaktor bei `2x`, Schutz für Langzyklus-Artikel wie Waschmittel oder Spülmaschinensalz), wann ein Produkt wieder gebraucht wird.
-3. **Komfortables Vollbild-Dashboard in der Seitenleiste**: Über **📡 Einkaufsradar** in der linken Home-Assistant-Seitenleiste siehst du überfällige und bald fällige Vorschläge mit farbigen Zyklus-Balken, kannst mehrere Vorschläge auf einmal auf die Einkaufsliste setzen, Vorschläge per **Snooze (`+3d` / `+7d`)** pausieren (falls noch Vorrat im Schrank ist), Schreibweisen zusammenführen und bei Bedarf ein JSON-Backup exportieren oder importieren.
+3. **Komfortables Vollbild-Dashboard in der Seitenleiste**: Über **📡 Einkaufsradar** in der linken Home-Assistant-Seitenleiste siehst du überfällige und bald fällige Vorschläge mit farbigen Zyklus-Balken, kannst mehrere Vorschläge auf einmal auf die Einkaufsliste setzen, Vorschläge per **Snooze (`+3d` / `+7d`)** pausieren (falls noch Vorrat im Schrank ist), Schreibweisen zusammenführen und bei Bedarf ein JSON-Backup exportieren oder importieren. Über den Knopf **„✨ Demo-Ansicht“** können neue Nutzer jederzeit interaktiv mit realistischen Beispieldaten ausprobieren, wie das Dashboard nach einigen Wochen Nutzung aussieht – komplett ohne die eigene Datenbank oder Einkaufsliste zu verändern.
 
 ### Installation über den Home Assistant Marketplace
 1. Öffne in Home Assistant **Einstellungen → Marketplace** (bzw. **HACS** unter HA 2026.3–2026.10).

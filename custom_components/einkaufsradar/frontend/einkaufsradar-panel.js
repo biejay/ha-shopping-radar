@@ -5,6 +5,7 @@
  * - Zero dynamic innerHTML interpolation: all user/list strings rendered strictly via textContent.
  * - set hass() stores the reference without re-rendering on unrelated household state changes.
  * - Live updates driven exclusively by domain WebSocket subscription (einkaufsradar/subscribe).
+ * - Includes an interactive, non-destructive Demo Preview Mode (100% in-memory, 0 writes to HA).
  */
 
 const PANEL_STYLES = `
@@ -55,6 +56,17 @@ const PANEL_STYLES = `
     margin: 0;
     white-space: nowrap;
   }
+  .demo-pill-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(139, 92, 246, 0.18);
+    color: #7c3aed;
+  }
   .topbar-right {
     display: flex;
     align-items: center;
@@ -85,6 +97,25 @@ const PANEL_STYLES = `
     background: rgba(239, 68, 68, 0.15);
     color: var(--error-color, #dc2626);
   }
+  .btn-demo-toggle {
+    border: 1px solid rgba(124, 58, 237, 0.4);
+    background: rgba(139, 92, 246, 0.1);
+    color: var(--primary-text-color);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-demo-toggle:hover {
+    background: rgba(139, 92, 246, 0.2);
+  }
+  .btn-demo-toggle.active {
+    background: #7c3aed;
+    color: #ffffff;
+    border-color: #7c3aed;
+  }
   .container {
     max-width: 1180px;
     margin: 0 auto;
@@ -100,6 +131,26 @@ const PANEL_STYLES = `
     background: rgba(245, 158, 11, 0.14);
     border: 1px solid rgba(245, 158, 11, 0.4);
     color: var(--primary-text-color);
+  }
+  .demo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    background: rgba(139, 92, 246, 0.12);
+    border: 1px solid rgba(124, 58, 237, 0.4);
+    color: var(--primary-text-color);
+  }
+  .demo-banner-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .kpi-grid {
     display: grid;
@@ -437,6 +488,9 @@ const PANEL_STYLES = `
     border: 1px dashed var(--divider-color, rgba(0, 0, 0, 0.18));
     border-radius: 12px;
   }
+  .empty-cta-wrap {
+    margin-top: 14px;
+  }
   .toast {
     position: fixed;
     right: 20px;
@@ -454,6 +508,15 @@ const PANEL_STYLES = `
 const I18N = {
   de: {
     title: "Einkaufsradar",
+    demoTag: "Demo",
+    demoBtnOpen: "✨ Demo-Ansicht",
+    demoBtnExit: "✕ Demo beenden",
+    demoBtnReset: "↺ Zurücksetzen",
+    demoCtaEmpty: "✨ Vorschau mit Beispieldaten ansehen",
+    demoBannerText:
+      "Demo-Ansicht aktiv: So sieht Einkaufsradar nach einigen Wochen Nutzung aus. Du kannst alle Aktionen gefahrlos ausprobieren – deine echten Daten und deine Einkaufsliste bleiben unberührt.",
+    demoImportBlocked:
+      "Bitte beende zuerst die Demo-Ansicht, bevor du ein echtes JSON-Backup importierst.",
     connected: "Verbunden",
     unavailable: "Liste nicht erreichbar",
     openCount: (n) => `${n} offen`,
@@ -492,11 +555,14 @@ const I18N = {
     confLow: "Konfidenz: Gering",
     subCycle: (ago, cyc, days) => `Zuletzt vor ${ago} d · Ø alle ${cyc} d (${days} Kauftage)`,
     subSingle: (ago) => `1. Kauf vor ${ago} d erfasst – ab dem 2. Kauf startet die Prognose`,
-    emptySuggestions: "Aktuell keine offenen Kaufvorschläge. Hake beim Einkaufen einfach Artikel auf deiner Home-Assistant-Einkaufsliste ab!",
+    emptySuggestions:
+      "Aktuell keine offenen Kaufvorschläge. Hake beim Einkaufen einfach Artikel auf deiner Home-Assistant-Einkaufsliste ab!",
     emptyProducts: "Keine passenden Produkte gefunden.",
     emptyHistory: "Noch keine Käufe erfasst.",
-    noEntries: "Noch keine Einkaufsliste verbunden. Füge Einkaufsradar unter Einstellungen → Geräte & Dienste hinzu.",
-    todoistHint: "Hinweis: Auf dieser Liste verschwinden Einträge, ohne je als erledigt ('completed') gemeldet zu werden (typisch für Todoist). Aktiviere in den Integrations-Optionen 'Verschwindende offene Einträge zählen als gekauft'.",
+    noEntries:
+      "Noch keine Einkaufsliste verbunden. Füge Einkaufsradar unter Einstellungen → Geräte & Dienste hinzu.",
+    todoistHint:
+      "Hinweis: Auf dieser Liste verschwinden Einträge, ohne je als erledigt ('completed') gemeldet zu werden (typisch für Todoist). Aktiviere in den Integrations-Optionen 'Verschwindende offene Einträge zählen als gekauft'.",
     selectedCount: (n) => `${n} markiert`,
     pushSelected: "Auf Einkaufsliste setzen",
     clearSelection: "Auswahl aufheben",
@@ -528,12 +594,23 @@ const I18N = {
     mergedAliasesTitle: "Zusammengeführte Schlüssel",
     unmergeBtn: "Trennen",
     toastAdded: (n) => `${n} Artikel auf die Einkaufsliste gesetzt.`,
+    toastAddedDemo: (n) =>
+      `Demo: ${n} Artikel als 'Auf Liste' markiert (echte Liste unverändert).`,
     toastSkipped: "Artikel steht bereits auf der Einkaufsliste.",
     toastSnoozed: "Vorschlag pausiert.",
     toastSaved: "Gespeichert.",
   },
   en: {
     title: "Shopping Radar",
+    demoTag: "Demo",
+    demoBtnOpen: "✨ Demo preview",
+    demoBtnExit: "✕ Exit demo",
+    demoBtnReset: "↺ Reset",
+    demoCtaEmpty: "✨ Preview with sample data",
+    demoBannerText:
+      "Demo preview active: This shows how Shopping Radar looks after a few weeks of everyday shopping. Feel free to test any button—your real data and shopping list remain untouched.",
+    demoImportBlocked:
+      "Please exit demo preview first before importing a real JSON backup.",
     connected: "Connected",
     unavailable: "List unavailable",
     openCount: (n) => `${n} open`,
@@ -572,11 +649,14 @@ const I18N = {
     confLow: "Confidence: Low",
     subCycle: (ago, cyc, days) => `Last bought ${ago}d ago · avg every ${cyc}d (${days} buy days)`,
     subSingle: (ago) => `1st purchase ${ago}d ago – forecast starts after 2nd purchase`,
-    emptySuggestions: "No due suggestions right now. Simply check off items on your Home Assistant shopping list as you shop!",
+    emptySuggestions:
+      "No due suggestions right now. Simply check off items on your Home Assistant shopping list as you shop!",
     emptyProducts: "No matching products found.",
     emptyHistory: "No purchases recorded yet.",
-    noEntries: "No shopping list configured yet. Add Einkaufsradar under Settings → Devices & Services.",
-    todoistHint: "Tip: Items on this list disappear without ever reporting 'completed' status (typical for Todoist). Enable 'Disappearing open items count as purchased' in the integration options.",
+    noEntries:
+      "No shopping list configured yet. Add Einkaufsradar under Settings → Devices & Services.",
+    todoistHint:
+      "Tip: Items on this list disappear without ever reporting 'completed' status (typical for Todoist). Enable 'Disappearing open items count as purchased' in the integration options.",
     selectedCount: (n) => `${n} selected`,
     pushSelected: "Add to shopping list",
     clearSelection: "Clear",
@@ -608,6 +688,8 @@ const I18N = {
     mergedAliasesTitle: "Merged keys",
     unmergeBtn: "Unmerge",
     toastAdded: (n) => `Added ${n} item(s) to shopping list.`,
+    toastAddedDemo: (n) =>
+      `Demo: Marked ${n} item(s) as 'On list' (real list untouched).`,
     toastSkipped: "Item is already on the shopping list.",
     toastSnoozed: "Suggestion snoozed.",
     toastSaved: "Saved.",
@@ -656,12 +738,374 @@ function fmtLocalDate(iso, isDe) {
   return isDe ? `${m[3]}.${m[2]}.${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
 }
 
-function todayIsoLocal() {
+function isoOffsetFromToday(offsetDays) {
   const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offsetDays);
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function todayIsoLocal() {
+  return isoOffsetFromToday(0);
+}
+
+function buildDemoItem({
+  key,
+  name,
+  status,
+  cycle,
+  daysAgo,
+  buyCount,
+  confidence,
+  p25,
+  p75,
+  onList = false,
+  snoozedDays = null,
+  aliases = [],
+  qtyFactor = 1.0,
+}) {
+  const offsets = [];
+  for (let i = buyCount - 1; i >= 0; i--) {
+    offsets.push(-daysAgo - Math.round(i * (cycle || 7)));
+  }
+  const dates = offsets.map((off) => isoOffsetFromToday(off));
+  const effCycle = cycle !== null ? Number((cycle * qtyFactor).toFixed(1)) : null;
+  const untilDue = effCycle !== null ? Math.round(effCycle) - daysAgo : null;
+  const pct = effCycle ? Math.round((daysAgo / effCycle) * 100) : null;
+
+  return {
+    item_key: key,
+    display_name: name,
+    raw_variants: [name],
+    merged_aliases: [...aliases],
+    status,
+    _origStatus: status === "snoozed" ? "due_soon" : status,
+    due_today: untilDue === 0,
+    ignored: status === "ignored",
+    snoozed_until: snoozedDays ? isoOffsetFromToday(snoozedDays) : null,
+    purchase_days: buyCount,
+    total_purchases: buyCount,
+    purchase_dates: dates,
+    first_purchase: dates[0],
+    last_purchase: dates[dates.length - 1],
+    days_since_last: daysAgo,
+    cycle_median: cycle,
+    p25,
+    p75,
+    iqr: p25 !== null && p75 !== null ? Number((p75 - p25).toFixed(1)) : null,
+    iqr_ratio: cycle && p25 !== null && p75 !== null ? Number(((p75 - p25) / cycle).toFixed(2)) : null,
+    median_qty: 1.0,
+    last_qty: qtyFactor > 1 ? 2.0 : 1.0,
+    quantity_factor: qtyFactor,
+    effective_cycle: effCycle,
+    due_soon_window_days: effCycle ? Math.min(5, Math.max(1, Math.floor(effCycle * 0.3))) : null,
+    cycle_progress_pct: pct,
+    confidence,
+    next_due: untilDue !== null ? isoOffsetFromToday(untilDue) : null,
+    days_until_due: untilDue,
+    cooldown_days: effCycle ? Math.max(1, Math.floor(effCycle * 0.5)) : 1,
+    in_cooldown: false,
+    on_open_list: onList,
+    open_list_match: onList ? name : null,
+  };
+}
+
+function createDemoUniverse(isDe) {
+  const lists = {
+    "demo-supermarkt": {
+      title: isDe ? "Wocheneinkauf (Demo)" : "Weekly Groceries (Demo)",
+      todo_entity_id: "todo.demo_wocheneinkauf",
+      base_open_count: 3,
+      forecasts: [
+        buildDemoItem({
+          key: "vollmilch",
+          name: isDe ? "Frische Vollmilch" : "Fresh Whole Milk",
+          status: "overdue",
+          cycle: 6,
+          daysAgo: 8,
+          buyCount: 12,
+          confidence: "high",
+          p25: 5,
+          p75: 7,
+        }),
+        buildDemoItem({
+          key: "kaffeebohnen",
+          name: isDe ? "Kaffeebohnen Espresso" : "Espresso Coffee Beans",
+          status: "overdue",
+          cycle: 21,
+          daysAgo: 25,
+          buyCount: 6,
+          confidence: "medium",
+          p25: 19,
+          p75: 23,
+        }),
+        buildDemoItem({
+          key: "freilandeier",
+          name: isDe ? "Freiland-Eier" : "Free-Range Eggs",
+          status: "due_soon",
+          cycle: 10,
+          daysAgo: 10,
+          buyCount: 9,
+          confidence: "high",
+          p25: 9,
+          p75: 11,
+        }),
+        buildDemoItem({
+          key: "vollkornbrot",
+          name: isDe ? "Vollkornbrot" : "Wholegrain Bread",
+          status: "due_soon",
+          cycle: 5,
+          daysAgo: 4,
+          buyCount: 14,
+          confidence: "high",
+          p25: 4,
+          p75: 6,
+        }),
+        buildDemoItem({
+          key: "avocado",
+          name: "Avocados",
+          status: "due_soon",
+          cycle: 7,
+          daysAgo: 6,
+          buyCount: 2,
+          confidence: "low",
+          p25: 7,
+          p75: 7,
+        }),
+        buildDemoItem({
+          key: "haferdrink",
+          name: isDe ? "Haferdrink Barista (2× Vorrat)" : "Oat Milk Barista (2× stock)",
+          status: "ok",
+          cycle: 10,
+          daysAgo: 6,
+          buyCount: 10,
+          confidence: "high",
+          p25: 9,
+          p75: 11,
+          qtyFactor: 1.5,
+          aliases: ["hafermilch"],
+        }),
+        buildDemoItem({
+          key: "salatgurke",
+          name: isDe ? "Salatgurken" : "Cucumbers",
+          status: "overdue",
+          cycle: 7,
+          daysAgo: 8,
+          buyCount: 11,
+          confidence: "high",
+          p25: 6,
+          p75: 8,
+          onList: true,
+        }),
+        buildDemoItem({
+          key: "basilikum",
+          name: isDe ? "Frisches Basilikum" : "Fresh Basil",
+          status: "learning",
+          cycle: null,
+          daysAgo: 3,
+          buyCount: 1,
+          confidence: "low",
+          p25: null,
+          p75: null,
+        }),
+        buildDemoItem({
+          key: "kuechenrolle",
+          name: isDe ? "Küchenrolle" : "Paper Towels",
+          status: "snoozed",
+          cycle: 28,
+          daysAgo: 29,
+          buyCount: 5,
+          confidence: "medium",
+          p25: 25,
+          p75: 31,
+          snoozedDays: 5,
+        }),
+        buildDemoItem({
+          key: "grillkohle",
+          name: isDe ? "Grillkohle" : "Charcoal",
+          status: "inactive",
+          cycle: 21,
+          daysAgo: 112,
+          buyCount: 4,
+          confidence: "medium",
+          p25: 18,
+          p75: 24,
+        }),
+        buildDemoItem({
+          key: "kerzen",
+          name: isDe ? "Geburtstagskerzen" : "Birthday Candles",
+          status: "one_off",
+          cycle: null,
+          daysAgo: 74,
+          buyCount: 1,
+          confidence: "low",
+          p25: null,
+          p75: null,
+        }),
+      ],
+      purchases: [
+        {
+          id: "dp-1",
+          datum: isoOffsetFromToday(-3),
+          raw_summary: isDe ? "Frisches Basilikum" : "Fresh Basil",
+          display_name: isDe ? "Frisches Basilikum" : "Fresh Basil",
+          quantity: 1,
+          batch_id: null,
+          source: "manual",
+        },
+        {
+          id: "dp-2",
+          datum: isoOffsetFromToday(-4),
+          raw_summary: isDe ? "Vollkornbrot" : "Wholegrain Bread",
+          display_name: isDe ? "Vollkornbrot" : "Wholegrain Bread",
+          quantity: 1,
+          batch_id: "demo-batch-weekend",
+          source: "auto",
+        },
+        {
+          id: "dp-3",
+          datum: isoOffsetFromToday(-4),
+          raw_summary: isDe ? "2x Haferdrink Barista" : "2x Oat Milk Barista",
+          display_name: isDe ? "Haferdrink Barista (2× Vorrat)" : "Oat Milk Barista (2× stock)",
+          quantity: 2,
+          batch_id: "demo-batch-weekend",
+          source: "auto",
+        },
+        {
+          id: "dp-4",
+          datum: isoOffsetFromToday(-4),
+          raw_summary: "Avocados",
+          display_name: "Avocados",
+          quantity: 1,
+          batch_id: "demo-batch-weekend",
+          source: "auto",
+        },
+        {
+          id: "dp-5",
+          datum: isoOffsetFromToday(-8),
+          raw_summary: isDe ? "Bio Vollmilch" : "Organic Whole Milk",
+          display_name: isDe ? "Frische Vollmilch" : "Fresh Whole Milk",
+          quantity: 1,
+          batch_id: null,
+          source: "auto",
+        },
+      ],
+    },
+    "demo-drogerie": {
+      title: isDe ? "Drogerie & Haushalt (Demo)" : "Drugstore & Household (Demo)",
+      todo_entity_id: "todo.demo_drogerie",
+      base_open_count: 1,
+      forecasts: [
+        buildDemoItem({
+          key: "spuelmaschinensalz",
+          name: isDe ? "Spülmaschinensalz" : "Dishwasher Salt",
+          status: "overdue",
+          cycle: 90,
+          daysAgo: 95,
+          buyCount: 4,
+          confidence: "medium",
+          p25: 86,
+          p75: 94,
+        }),
+        buildDemoItem({
+          key: "waschmittel",
+          name: isDe ? "Color-Waschmittel" : "Laundry Detergent",
+          status: "due_soon",
+          cycle: 45,
+          daysAgo: 42,
+          buyCount: 5,
+          confidence: "medium",
+          p25: 42,
+          p75: 48,
+        }),
+        buildDemoItem({
+          key: "zahnpasta",
+          name: isDe ? "Zahnpasta" : "Toothpaste",
+          status: "ok",
+          cycle: 35,
+          daysAgo: 17,
+          buyCount: 8,
+          confidence: "high",
+          p25: 32,
+          p75: 38,
+        }),
+      ],
+      purchases: [
+        {
+          id: "dd-1",
+          datum: isoOffsetFromToday(-17),
+          raw_summary: isDe ? "Zahnpasta" : "Toothpaste",
+          display_name: isDe ? "Zahnpasta" : "Toothpaste",
+          quantity: 1,
+          batch_id: null,
+          source: "auto",
+        },
+        {
+          id: "dd-2",
+          datum: isoOffsetFromToday(-42),
+          raw_summary: isDe ? "Color-Waschmittel" : "Laundry Detergent",
+          display_name: isDe ? "Color-Waschmittel" : "Laundry Detergent",
+          quantity: 1,
+          batch_id: null,
+          source: "auto",
+        },
+      ],
+    },
+  };
+
+  return {
+    selected_entry_id: "demo-supermarkt",
+    lists,
+  };
+}
+
+function materializeDemoState(universe) {
+  const entries = Object.entries(universe.lists).map(([entryId, lst]) => {
+    const overdue = lst.forecasts.filter((f) => f.status === "overdue" && !f.on_open_list).length;
+    const dueSoon = lst.forecasts.filter((f) => f.status === "due_soon" && !f.on_open_list).length;
+    const tracked = lst.forecasts.filter((f) => !["ignored", "one_off"].includes(f.status)).length;
+    return {
+      entry_id: entryId,
+      title: lst.title,
+      todo_entity_id: lst.todo_entity_id,
+      entity_available: true,
+      overdue_count: overdue,
+      due_soon_count: dueSoon,
+      tracked_count: tracked,
+    };
+  });
+
+  const curId = universe.lists[universe.selected_entry_id]
+    ? universe.selected_entry_id
+    : entries[0].entry_id;
+  const cur = universe.lists[curId];
+  const fcs = cur.forecasts;
+
+  const onListCount = fcs.filter((f) => f.on_open_list).length;
+  return {
+    entries,
+    is_admin: true,
+    selected_entry_id: curId,
+    title: cur.title,
+    todo_entity_id: cur.todo_entity_id,
+    entity_available: true,
+    open_items_count: cur.base_open_count + onListCount,
+    show_todoist_hint: false,
+    counts: {
+      overdue: fcs.filter((f) => f.status === "overdue" && !f.on_open_list).length,
+      due_soon: fcs.filter((f) => f.status === "due_soon" && !f.on_open_list).length,
+      ok: fcs.filter((f) => f.status === "ok").length,
+      learning: fcs.filter((f) => f.status === "learning").length,
+      tracked: fcs.filter((f) => !["ignored", "one_off"].includes(f.status)).length,
+    },
+    forecasts: fcs,
+    purchases: cur.purchases,
+    aliases: {},
+    events: [],
+  };
 }
 
 class EinkaufsradarPanel extends HTMLElement {
@@ -674,6 +1118,8 @@ class EinkaufsradarPanel extends HTMLElement {
     this._unsubWS = null;
     this._state = null;
     this._selectedEntryId = null;
+    this._demoMode = false;
+    this._demoUniverse = null;
     this._activeTab = "suggestions";
     this._sugFilter = "actionable";
     this._prodFilter = "all";
@@ -738,6 +1184,46 @@ class EinkaufsradarPanel extends HTMLElement {
     return String(this._hass?.language || "en").toLowerCase().startsWith("de");
   }
 
+  _currentViewState() {
+    if (this._demoMode) {
+      if (!this._demoUniverse) {
+        this._demoUniverse = createDemoUniverse(this._isDe());
+      }
+      return materializeDemoState(this._demoUniverse);
+    }
+    return this._state;
+  }
+
+  _currentDemoList() {
+    if (!this._demoUniverse) return null;
+    return this._demoUniverse.lists[this._demoUniverse.selected_entry_id] || null;
+  }
+
+  _enterDemoMode() {
+    this._demoUniverse = createDemoUniverse(this._isDe());
+    this._demoMode = true;
+    this._activeTab = "suggestions";
+    this._sugFilter = "actionable";
+    this._selectedKeys.clear();
+    this._detailItemKey = null;
+    this._render();
+  }
+
+  _resetDemoMode() {
+    this._demoUniverse = createDemoUniverse(this._isDe());
+    this._selectedKeys.clear();
+    this._detailItemKey = null;
+    this._render();
+  }
+
+  _exitDemoMode() {
+    this._demoMode = false;
+    this._demoUniverse = null;
+    this._selectedKeys.clear();
+    this._detailItemKey = null;
+    this._render();
+  }
+
   _initShell() {
     const style = document.createElement("style");
     style.textContent = PANEL_STYLES;
@@ -769,16 +1255,19 @@ class EinkaufsradarPanel extends HTMLElement {
       this._state = data;
       this._selectedEntryId = data.selected_entry_id || null;
 
-      // Drop selections that are now on the open list or gone
-      const selectable = new Set(
-        (data.forecasts || []).filter((f) => !f.on_open_list).map((f) => f.item_key)
-      );
-      for (const k of [...this._selectedKeys]) {
-        if (!selectable.has(k)) this._selectedKeys.delete(k);
+      if (!this._demoMode) {
+        const selectable = new Set(
+          (data.forecasts || []).filter((f) => !f.on_open_list).map((f) => f.item_key)
+        );
+        for (const k of [...this._selectedKeys]) {
+          if (!selectable.has(k)) this._selectedKeys.delete(k);
+        }
+        this._render();
       }
-      this._render();
     } catch (err) {
-      this._showToast(err?.message || "WebSocket error");
+      if (!this._demoMode) {
+        this._showToast(err?.message || "WebSocket error");
+      }
     }
   }
 
@@ -793,8 +1282,27 @@ class EinkaufsradarPanel extends HTMLElement {
   }
 
   async _addItemsToList(keys) {
-    if (!this._hass || !this._selectedEntryId || !keys.length) return;
+    if (!keys.length) return;
     const t = this._t();
+
+    if (this._demoMode) {
+      const lst = this._currentDemoList();
+      if (!lst) return;
+      let addedCount = 0;
+      for (const k of keys) {
+        const fc = lst.forecasts.find((x) => x.item_key === k);
+        if (fc && !fc.on_open_list) {
+          fc.on_open_list = true;
+          fc.open_list_match = fc.display_name;
+          addedCount += 1;
+        }
+        this._selectedKeys.delete(k);
+      }
+      this._showToast(addedCount ? t.toastAddedDemo(addedCount) : t.toastSkipped);
+      return;
+    }
+
+    if (!this._hass || !this._selectedEntryId) return;
     try {
       const res = await this._hass.callWS({
         type: "einkaufsradar/add_to_list",
@@ -813,8 +1321,26 @@ class EinkaufsradarPanel extends HTMLElement {
   }
 
   async _snoozeItem(itemKey, days) {
-    if (!this._hass || !this._selectedEntryId) return;
     const t = this._t();
+
+    if (this._demoMode) {
+      const lst = this._currentDemoList();
+      const fc = lst?.forecasts.find((x) => x.item_key === itemKey);
+      if (!fc) return;
+      if (days <= 0) {
+        fc.snoozed_until = null;
+        fc.status = fc._origStatus || "due_soon";
+      } else {
+        if (fc.status !== "snoozed") fc._origStatus = fc.status;
+        fc.status = "snoozed";
+        fc.snoozed_until = isoOffsetFromToday(days);
+        this._selectedKeys.delete(itemKey);
+      }
+      this._showToast(t.toastSnoozed);
+      return;
+    }
+
+    if (!this._hass || !this._selectedEntryId) return;
     try {
       await this._hass.callWS({
         type: "einkaufsradar/snooze_item",
@@ -887,7 +1413,10 @@ class EinkaufsradarPanel extends HTMLElement {
   }
 
   _renderForecastRow(fc, t, isDe, allowCheckbox) {
-    const pct = fc.cycle_progress_pct !== null ? Math.min(100, Math.max(4, fc.cycle_progress_pct)) : 0;
+    const pct =
+      fc.cycle_progress_pct !== null
+        ? Math.min(100, Math.max(4, fc.cycle_progress_pct))
+        : 0;
     const fillCls =
       fc.cycle_progress_pct >= 100
         ? "fill-danger"
@@ -1011,8 +1540,31 @@ class EinkaufsradarPanel extends HTMLElement {
     );
   }
 
-  _renderSuggestionsTab(t, isDe) {
-    const forecasts = this._state?.forecasts || [];
+  _renderEmptyWithDemoCta(message, t) {
+    return h(
+      "div",
+      { className: "empty-state" },
+      h("div", null, message),
+      !this._demoMode
+        ? h(
+            "div",
+            { className: "empty-cta-wrap" },
+            h(
+              "button",
+              {
+                className: "btn-demo-toggle",
+                type: "button",
+                onClick: () => this._enterDemoMode(),
+              },
+              t.demoCtaEmpty
+            )
+          )
+        : null
+    );
+  }
+
+  _renderSuggestionsTab(st, t, isDe) {
+    const forecasts = st?.forecasts || [];
     const q = this._searchQuery.trim().toLowerCase();
 
     const filtered = forecasts.filter((f) => {
@@ -1071,12 +1623,12 @@ class EinkaufsradarPanel extends HTMLElement {
             { className: "item-list" },
             filtered.map((fc) => this._renderForecastRow(fc, t, isDe, true))
           )
-        : h("div", { className: "empty-state" }, t.emptySuggestions)
+        : this._renderEmptyWithDemoCta(t.emptySuggestions, t)
     );
   }
 
-  _renderProductsTab(t, isDe) {
-    const forecasts = this._state?.forecasts || [];
+  _renderProductsTab(st, t, isDe) {
+    const forecasts = st?.forecasts || [];
     const q = this._searchQuery.trim().toLowerCase();
 
     const filtered = forecasts.filter((f) => {
@@ -1141,13 +1693,13 @@ class EinkaufsradarPanel extends HTMLElement {
             { className: "item-list" },
             filtered.map((fc) => this._renderForecastRow(fc, t, isDe, false))
           )
-        : h("div", { className: "empty-state" }, t.emptyProducts)
+        : this._renderEmptyWithDemoCta(t.emptyProducts, t)
     );
   }
 
-  _renderHistoryTab(t, isDe) {
-    const purchases = this._state?.purchases || [];
-    const isAdmin = Boolean(this._state?.is_admin);
+  _renderHistoryTab(st, t, isDe) {
+    const purchases = st?.purchases || [];
+    const isAdmin = Boolean(st?.is_admin);
 
     const nameInput = h("input", {
       className: "text-input",
@@ -1181,7 +1733,42 @@ class EinkaufsradarPanel extends HTMLElement {
           onSubmit: async (ev) => {
             ev.preventDefault();
             const val = nameInput.value.trim();
-            if (!val || !this._selectedEntryId) return;
+            if (!val) return;
+            if (this._demoMode) {
+              const lst = this._currentDemoList();
+              if (!lst) return;
+              const qtyVal = Number(qtyInput.value || 1);
+              const dtVal = dateInput.value || todayIsoLocal();
+              lst.purchases.unshift({
+                id: `dp-${Date.now()}`,
+                datum: dtVal,
+                raw_summary: val,
+                display_name: val,
+                quantity: qtyVal,
+                batch_id: null,
+                source: "manual",
+              });
+              const key = val.toLowerCase().replace(/\s+/g, "-");
+              if (!lst.forecasts.some((x) => x.item_key === key)) {
+                lst.forecasts.push(
+                  buildDemoItem({
+                    key,
+                    name: val,
+                    status: "learning",
+                    cycle: null,
+                    daysAgo: 0,
+                    buyCount: 1,
+                    confidence: "low",
+                    p25: null,
+                    p75: null,
+                  })
+                );
+              }
+              nameInput.value = "";
+              this._showToast(t.toastSaved);
+              return;
+            }
+            if (!this._selectedEntryId) return;
             try {
               await this._hass.callWS({
                 type: "einkaufsradar/record_purchase",
@@ -1204,7 +1791,6 @@ class EinkaufsradarPanel extends HTMLElement {
       )
     );
 
-    // Group adjacent purchases sharing a batch_id (>=2 items) for 1-click batch undo
     const groups = [];
     for (const p of purchases) {
       const last = groups.at(-1);
@@ -1247,6 +1833,14 @@ class EinkaufsradarPanel extends HTMLElement {
             className: "btn btn-danger",
             type: "button",
             onClick: async () => {
+              if (this._demoMode) {
+                const lst = this._currentDemoList();
+                if (lst) {
+                  lst.purchases = lst.purchases.filter((x) => x.id !== p.id);
+                  this._render();
+                }
+                return;
+              }
               try {
                 await this._hass.callWS({
                   type: "einkaufsradar/delete_purchase",
@@ -1270,6 +1864,10 @@ class EinkaufsradarPanel extends HTMLElement {
         const file = ev.target.files?.[0];
         ev.target.value = "";
         if (!file) return;
+        if (this._demoMode) {
+          this._showToast(t.demoImportBlocked);
+          return;
+        }
         if (!window.confirm(t.importConfirm)) return;
         try {
           const txt = await file.text();
@@ -1301,17 +1899,26 @@ class EinkaufsradarPanel extends HTMLElement {
                 type: "button",
                 onClick: async () => {
                   try {
-                    const data = await this._hass.callWS({
-                      type: "einkaufsradar/export_data",
-                      entry_id: this._selectedEntryId,
-                    });
+                    const data = this._demoMode
+                      ? {
+                          demo: true,
+                          exported_at: new Date().toISOString(),
+                          purchases: st.purchases,
+                        }
+                      : await this._hass.callWS({
+                          type: "einkaufsradar/export_data",
+                          entry_id: this._selectedEntryId,
+                        });
                     const blob = new Blob([JSON.stringify(data, null, 2)], {
                       type: "application/json",
                     });
                     const url = URL.createObjectURL(blob);
+                    const prefix = this._demoMode
+                      ? "einkaufsradar-demo"
+                      : "einkaufsradar-backup";
                     const a = h("a", {
                       href: url,
-                      download: `einkaufsradar-backup-${todayIsoLocal()}.json`,
+                      download: `${prefix}-${todayIsoLocal()}.json`,
                     });
                     a.click();
                     URL.revokeObjectURL(url);
@@ -1327,7 +1934,13 @@ class EinkaufsradarPanel extends HTMLElement {
               {
                 className: "btn",
                 type: "button",
-                onClick: () => fileInput.click(),
+                onClick: () => {
+                  if (this._demoMode) {
+                    this._showToast(t.demoImportBlocked);
+                    return;
+                  }
+                  fileInput.click();
+                },
               },
               t.importBtn
             ),
@@ -1364,6 +1977,16 @@ class EinkaufsradarPanel extends HTMLElement {
                         className: "btn btn-danger",
                         type: "button",
                         onClick: async () => {
+                          if (this._demoMode) {
+                            const lst = this._currentDemoList();
+                            if (lst) {
+                              lst.purchases = lst.purchases.filter(
+                                (x) => x.batch_id !== g.batch_id
+                              );
+                              this._render();
+                            }
+                            return;
+                          }
                           try {
                             await this._hass.callWS({
                               type: "einkaufsradar/undo_batch",
@@ -1380,21 +2003,23 @@ class EinkaufsradarPanel extends HTMLElement {
                   ),
                   h("div", { className: "item-list" }, g.items.map(renderPurchaseRow))
                 )
-              : h("div", { className: "item-list", style: { marginBottom: "10px" } }, renderPurchaseRow(g.items[0]))
+              : h(
+                  "div",
+                  { className: "item-list", style: { marginBottom: "10px" } },
+                  renderPurchaseRow(g.items[0])
+                )
           )
-        : h("div", { className: "empty-state" }, t.emptyHistory)
+        : this._renderEmptyWithDemoCta(t.emptyHistory, t)
     );
   }
 
-  _renderDetailModal(t, isDe) {
-    if (!this._detailItemKey || !this._state?.forecasts) return null;
-    const fc = this._state.forecasts.find((x) => x.item_key === this._detailItemKey);
+  _renderDetailModal(st, t, isDe) {
+    if (!this._detailItemKey || !st?.forecasts) return null;
+    const fc = st.forecasts.find((x) => x.item_key === this._detailItemKey);
     if (!fc) return null;
 
-    const isAdmin = Boolean(this._state.is_admin);
-    const otherProducts = this._state.forecasts.filter(
-      (x) => x.item_key !== fc.item_key
-    );
+    const isAdmin = Boolean(st.is_admin);
+    const otherProducts = st.forecasts.filter((x) => x.item_key !== fc.item_key);
 
     const renameInput = h("input", {
       className: "text-input",
@@ -1505,6 +2130,11 @@ class EinkaufsradarPanel extends HTMLElement {
                     className: "btn btn-primary",
                     type: "button",
                     onClick: async () => {
+                      if (this._demoMode) {
+                        fc.display_name = renameInput.value.trim() || fc.display_name;
+                        this._showToast(t.toastSaved);
+                        return;
+                      }
                       try {
                         await this._hass.callWS({
                           type: "einkaufsradar/update_item",
@@ -1530,6 +2160,12 @@ class EinkaufsradarPanel extends HTMLElement {
                     className: "btn",
                     type: "button",
                     onClick: async () => {
+                      if (this._demoMode) {
+                        fc.ignored = !fc.ignored;
+                        fc.status = fc.ignored ? "ignored" : fc._origStatus || "due_soon";
+                        this._showToast(t.toastSaved);
+                        return;
+                      }
                       try {
                         await this._hass.callWS({
                           type: "einkaufsradar/update_item",
@@ -1567,6 +2203,22 @@ class EinkaufsradarPanel extends HTMLElement {
                           onClick: async () => {
                             const dst = mergeSelect.value;
                             if (!dst) return;
+                            if (this._demoMode) {
+                              const lst = this._currentDemoList();
+                              const target = lst?.forecasts.find((x) => x.item_key === dst);
+                              if (lst && target) {
+                                target.merged_aliases = [
+                                  ...(target.merged_aliases || []),
+                                  fc.item_key,
+                                ];
+                                lst.forecasts = lst.forecasts.filter(
+                                  (x) => x.item_key !== fc.item_key
+                                );
+                                this._detailItemKey = dst;
+                                this._showToast(t.toastSaved);
+                              }
+                              return;
+                            }
                             try {
                               await this._hass.callWS({
                                 type: "einkaufsradar/merge_items",
@@ -1606,6 +2258,11 @@ class EinkaufsradarPanel extends HTMLElement {
                               type: "button",
                               style: { padding: "1px 6px", fontSize: "11px" },
                               onClick: async () => {
+                                if (this._demoMode) {
+                                  fc.merged_aliases = fc.merged_aliases.filter((x) => x !== ak);
+                                  this._render();
+                                  return;
+                                }
                                 await this._hass.callWS({
                                   type: "einkaufsradar/unmerge_alias",
                                   entry_id: this._selectedEntryId,
@@ -1630,9 +2287,13 @@ class EinkaufsradarPanel extends HTMLElement {
     if (!this._root) return;
     const t = this._t();
     const isDe = this._isDe();
-    const st = this._state;
+    const st = this._currentViewState();
 
     const entries = st?.entries || [];
+    const activeEntryId = this._demoMode
+      ? st?.selected_entry_id
+      : this._selectedEntryId;
+
     const listSwitcher =
       entries.length > 1
         ? h(
@@ -1640,9 +2301,14 @@ class EinkaufsradarPanel extends HTMLElement {
             {
               className: "select-input",
               onChange: (ev) => {
-                this._selectedEntryId = ev.target.value;
                 this._selectedKeys.clear();
-                this._fetchState();
+                if (this._demoMode && this._demoUniverse) {
+                  this._demoUniverse.selected_entry_id = ev.target.value;
+                  this._render();
+                } else {
+                  this._selectedEntryId = ev.target.value;
+                  this._fetchState();
+                }
               },
             },
             entries.map((e) =>
@@ -1650,7 +2316,7 @@ class EinkaufsradarPanel extends HTMLElement {
                 "option",
                 {
                   value: e.entry_id,
-                  selected: e.entry_id === this._selectedEntryId,
+                  selected: e.entry_id === activeEntryId,
                 },
                 e.title
               )
@@ -1670,6 +2336,19 @@ class EinkaufsradarPanel extends HTMLElement {
         )
       : null;
 
+    const demoToggleBtn = h(
+      "button",
+      {
+        className: `btn-demo-toggle ${this._demoMode ? "active" : ""}`,
+        type: "button",
+        onClick: () => {
+          if (this._demoMode) this._exitDemoMode();
+          else this._enterDemoMode();
+        },
+      },
+      this._demoMode ? t.demoBtnExit : t.demoBtnOpen
+    );
+
     const header = h(
       "header",
       { className: "topbar" },
@@ -1677,9 +2356,10 @@ class EinkaufsradarPanel extends HTMLElement {
         "div",
         { className: "topbar-left" },
         this._buildMenuButton(),
-        h("h1", { className: "brand-title" }, t.title)
+        h("h1", { className: "brand-title" }, t.title),
+        this._demoMode ? h("span", { className: "demo-pill-tag" }, t.demoTag) : null
       ),
-      h("div", { className: "topbar-right" }, listSwitcher, statusBadge)
+      h("div", { className: "topbar-right" }, listSwitcher, statusBadge, demoToggleBtn)
     );
 
     if (!st || !entries.length) {
@@ -1688,11 +2368,42 @@ class EinkaufsradarPanel extends HTMLElement {
         h(
           "main",
           { className: "container" },
-          h("div", { className: "empty-state" }, t.noEntries)
-        )
+          this._renderEmptyWithDemoCta(t.noEntries, t)
+        ),
+        this._toastMsg ? h("div", { className: "toast" }, this._toastMsg) : null
       );
       return;
     }
+
+    const demoBanner = this._demoMode
+      ? h(
+          "div",
+          { className: "demo-banner" },
+          h("span", null, t.demoBannerText),
+          h(
+            "div",
+            { className: "demo-banner-actions" },
+            h(
+              "button",
+              {
+                className: "btn",
+                type: "button",
+                onClick: () => this._resetDemoMode(),
+              },
+              t.demoBtnReset
+            ),
+            h(
+              "button",
+              {
+                className: "btn btn-primary",
+                type: "button",
+                onClick: () => this._exitDemoMode(),
+              },
+              t.demoBtnExit
+            )
+          )
+        )
+      : null;
 
     const counts = st.counts || {};
     const kpis = h(
@@ -1781,11 +2492,11 @@ class EinkaufsradarPanel extends HTMLElement {
 
     let tabContent = null;
     if (this._activeTab === "suggestions") {
-      tabContent = this._renderSuggestionsTab(t, isDe);
+      tabContent = this._renderSuggestionsTab(st, t, isDe);
     } else if (this._activeTab === "products") {
-      tabContent = this._renderProductsTab(t, isDe);
+      tabContent = this._renderProductsTab(st, t, isDe);
     } else {
-      tabContent = this._renderHistoryTab(t, isDe);
+      tabContent = this._renderHistoryTab(st, t, isDe);
     }
 
     const selectionBar =
@@ -1823,13 +2534,14 @@ class EinkaufsradarPanel extends HTMLElement {
       h(
         "main",
         { className: "container" },
+        demoBanner,
         st.show_todoist_hint ? h("div", { className: "banner" }, t.todoistHint) : null,
         kpis,
         tabs,
         tabContent
       ),
       selectionBar,
-      this._renderDetailModal(t, isDe),
+      this._renderDetailModal(st, t, isDe),
       this._toastMsg ? h("div", { className: "toast" }, this._toastMsg) : null
     );
   }
