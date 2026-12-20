@@ -23,7 +23,7 @@ It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfort
 
 ### Installation (Home Assistant 2026.11+ Marketplace & HACS 2026.3+)
 1. Open **Settings → Marketplace** (or **HACS** on Home Assistant 2026.3–2026.10).
-2. Add custom repository `https://github.com/einkaufsradar/ha-einkaufsradar` (Category: **Integration**) and click **Download**.
+2. Add custom repository `https://github.com/biejay/ha-einkaufsradar` (Category: **Integration**) and click **Download**.
 3. **Restart Home Assistant**.
 4. Go to **Settings → Devices & Services → Add Integration → Einkaufsradar** and select your `todo.*` shopping list.
 5. Open **Einkaufsradar** directly from the left Home Assistant sidebar!
@@ -49,7 +49,7 @@ It ships with a **full-screen sidebar dashboard** (`/einkaufsradar`) for comfort
 
 ### Installation über den Home Assistant Marketplace
 1. Öffne in Home Assistant **Einstellungen → Marketplace** (bzw. **HACS** unter HA 2026.3–2026.10).
-2. Füge das GitHub-Repository `https://github.com/einkaufsradar/ha-einkaufsradar` hinzu und lade **Einkaufsradar** herunter.
+2. Füge das GitHub-Repository `https://github.com/biejay/ha-einkaufsradar` hinzu und lade **Einkaufsradar** herunter.
 3. Starte **Home Assistant neu**.
 4. Wähle unter **Einstellungen → Geräte & Dienste → Integration hinzufügen → Einkaufsradar** deine Einkaufsliste (`todo.*`) aus (für mehrere Listen wie *Supermarkt* und *Drogerie* einfach einen weiteren Eintrag anlegen – das Seitenleisten-Panel zeigt dann oben automatisch einen Listen-Umschalter).
 5. Optional: Füge auf deinem normalen Übersichtsdashboard die mitgelieferte Karte **`Einkaufsradar`** (`custom:einkaufsradar-card`) über den visuellen Karten-Editor hinzu.
