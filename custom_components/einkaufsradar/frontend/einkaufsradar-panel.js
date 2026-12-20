@@ -1,5 +1,5 @@
 /**
- * Einkaufsradar Full-Screen Sidebar Panel (<einkaufsradar-panel>)
+ * Shopping Radar Full-Screen Sidebar Panel (<einkaufsradar-panel>)
  *
  * Security & Performance Guarantees:
  * - Zero dynamic innerHTML interpolation: all user/list strings rendered strictly via textContent.
@@ -557,14 +557,14 @@ const PANEL_STYLES = `
 
 const I18N = {
   de: {
-    title: "Einkaufsradar",
+    title: "Shopping Radar",
     demoTag: "Demo",
     demoBtnOpen: "✨ Demo-Ansicht",
     demoBtnExit: "✕ Demo beenden",
     demoBtnReset: "↺ Zurücksetzen",
     demoCtaEmpty: "✨ Vorschau mit Beispieldaten ansehen",
     demoBannerText:
-      "Demo-Ansicht aktiv: So sieht Einkaufsradar nach einigen Wochen Nutzung aus. Du kannst alle Aktionen gefahrlos ausprobieren – deine echten Daten und deine Einkaufsliste bleiben unberührt.",
+      "Demo-Ansicht aktiv: So sieht Shopping Radar nach einigen Wochen Nutzung aus. Du kannst alle Aktionen gefahrlos ausprobieren – deine echten Daten und deine Einkaufsliste bleiben unberührt.",
     demoImportBlocked:
       "Bitte beende zuerst die Demo-Ansicht, bevor du ein echtes JSON-Backup importierst.",
     connected: "Verbunden",
@@ -611,7 +611,7 @@ const I18N = {
     emptyProducts: "Keine passenden Produkte gefunden.",
     emptyHistory: "Noch keine Käufe erfasst.",
     noEntries:
-      "Noch keine Einkaufsliste verbunden. Füge Einkaufsradar unter Einstellungen → Geräte & Dienste hinzu.",
+      "Noch keine Einkaufsliste verbunden. Füge Shopping Radar unter Einstellungen → Geräte & Dienste hinzu.",
     todoistHint:
       "Hinweis: Auf dieser Liste verschwinden Einträge, ohne je als erledigt ('completed') gemeldet zu werden (typisch für Todoist). Aktiviere in den Integrations-Optionen 'Verschwindende offene Einträge zählen als gekauft'.",
     selectedCount: (n) => `${n} markiert`,
@@ -634,9 +634,9 @@ const I18N = {
     settingsListTitle: "Einkaufslisten- & Prognose-Optionen",
     settingsAdminNote:
       "Hinweis: Das Ändern von Einstellungen, KI-Zusammenführungen sowie Export/Import erfordern Home-Assistant-Administratorrechte.",
-    optSourceTagTitle: "Zusatz „(von Einkaufsradar)“ beim Hinzufügen anhängen",
+    optSourceTagTitle: "Zusatz „(von Shopping Radar)“ beim Hinzufügen anhängen",
     optSourceTagDesc:
-      "Hängt beim Setzen auf die Einkaufsliste automatisch „(von Einkaufsradar)“ an den Artikelnamen an (z. B. „Vollmilch (von Einkaufsradar)“). Beim späteren Abhaken erkennt Einkaufsradar den Artikel trotzdem sauber ohne Duplikat.",
+      "Hängt beim Setzen auf die Einkaufsliste automatisch „(von Shopping Radar)“ an den Artikelnamen an (z. B. „Vollmilch (von Shopping Radar)“). Beim späteren Abhaken erkennt Shopping Radar den Artikel trotzdem sauber ohne Duplikat.",
     optTodoistTitle: "Verschwindende offene Einträge zählen als gekauft (Todoist-Modus)",
     optTodoistDesc:
       "Aktivieren für Listen wie Todoist, bei denen abgehakte Artikel sofort verschwinden, statt als ‚erledigt‘ gemeldet zu werden.",
@@ -749,7 +749,7 @@ const I18N = {
     emptyProducts: "No matching products found.",
     emptyHistory: "No purchases recorded yet.",
     noEntries:
-      "No shopping list configured yet. Add Einkaufsradar under Settings → Devices & Services.",
+      "No shopping list configured yet. Add Shopping Radar under Settings → Devices & Services.",
     todoistHint:
       "Tip: Items on this list disappear without ever reporting 'completed' status (typical for Todoist). Enable 'Disappearing open items count as purchased' in the integration options.",
     selectedCount: (n) => `${n} selected`,
@@ -1485,7 +1485,7 @@ class EinkaufsradarPanel extends HTMLElement {
       if (!lst) return;
       const suffix = this._demoUniverse?.options?.append_source_tag
         ? this._isDe()
-          ? " (von Einkaufsradar)"
+          ? " (von Shopping Radar)"
           : " (from Shopping Radar)"
         : "";
       let addedCount = 0;
@@ -2584,8 +2584,8 @@ class EinkaufsradarPanel extends HTMLElement {
                 });
                 const url = URL.createObjectURL(blob);
                 const prefix = this._demoMode
-                  ? "einkaufsradar-demo"
-                  : "einkaufsradar-backup";
+                  ? "shopping-radar-demo"
+                  : "shopping-radar-backup";
                 const a = h("a", {
                   href: url,
                   download: `${prefix}-${todayIsoLocal()}.json`,

@@ -361,7 +361,7 @@ def _format_clean_display(cleaned_text: str) -> str:
 
 
 _RE_SOURCE_SUFFIX = re.compile(
-    r"\s*(?:[\(\[\-–—]\s*)?(?:von\s+einkaufsradar|from\s+shopping\s+radar)\s*[\)\]]?\s*$",
+    r"\s*(?:[\(\[\-–—]\s*)?(?:(?:von|from)\s+shopping\s+radar|von\s+einkaufsradar)\s*[\)\]]?\s*$",
     re.IGNORECASE,
 )
 

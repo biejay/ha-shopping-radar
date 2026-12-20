@@ -14,13 +14,13 @@
       "entity_not_found": "Die gewählte To-do-Liste wurde nicht gefunden."
     },
     "abort": {
-      "already_configured": "Diese Einkaufsliste ist bereits in Einkaufsradar eingerichtet."
+      "already_configured": "Diese Einkaufsliste ist bereits in Shopping Radar eingerichtet."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Einkaufsradar-Optionen",
+        "title": "Shopping-Radar-Optionen",
         "description": "Passe die Kauf-Erkennung, Prognose-Schwellen und das optionale automatische Eintragen an.",
         "data": {
           "disappearance_counts_as_purchase": "Verschwindende offene Einträge zählen als gekauft (Todoist- / Auto-Clear-Modus)",
@@ -31,7 +31,7 @@
           "max_missed_cycles": "Artikel nach N verpassten Zyklen als inaktiv einstufen",
           "max_iqr_ratio": "Maximale Streuung (IQR / Median) vor Einstufung als unregelmäßig",
           "quantity_factor_enabled": "Nächste Fälligkeit bei größeren Kaufmengen strecken",
-          "append_source_tag": "Beim Hinzufügen zur Einkaufsliste „(von Einkaufsradar)“ anhängen"
+          "append_source_tag": "Beim Hinzufügen zur Einkaufsliste „(von Shopping Radar)“ anhängen"
         }
       }
     }
@@ -78,7 +78,7 @@
       "description": "Setzt ein gelerntes Produkt mit Duplikatschutz auf die verknüpfte Einkaufsliste.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar-Eintrag",
+          "name": "Shopping-Radar-Eintrag",
           "description": "Ziel-Konfigurationseintrag (Standard: erste eingerichtete Liste)."
         },
         "item_key": {
@@ -96,7 +96,7 @@
       "description": "Überträgt alle aktuell fälligen oder überfälligen Vorschläge auf die Einkaufsliste.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar-Eintrag",
+          "name": "Shopping-Radar-Eintrag",
           "description": "Ziel-Konfigurationseintrag."
         },
         "scope": {
@@ -114,7 +114,7 @@
       "description": "Stellt Vorschläge für ein Produkt für einige Tage zurück, ohne die Kaufhistorie zu verändern.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar-Eintrag",
+          "name": "Shopping-Radar-Eintrag",
           "description": "Ziel-Konfigurationseintrag."
         },
         "item_key": {
@@ -132,7 +132,7 @@
       "description": "Erfasst einen Kauf manuell (z. B. Spontankauf ohne vorherigen Listeneintrag).",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar-Eintrag",
+          "name": "Shopping-Radar-Eintrag",
           "description": "Ziel-Konfigurationseintrag."
         },
         "summary": {
@@ -153,7 +153,7 @@
   "issues": {
     "todo_entity_removed": {
       "title": "Einkaufsliste für „{title}“ wurde entfernt",
-      "description": "Die To-do-Liste `{entity_id}`, aus der Einkaufsradar lernt, wurde aus Home Assistant entfernt. Lösche den Einkaufsradar-Eintrag „{title}“ oder richte ihn mit einer anderen Liste neu ein. Deine bisherigen Kaufdaten bleiben bis zum Löschen erhalten."
+      "description": "Die To-do-Liste `{entity_id}`, aus der Shopping Radar lernt, wurde aus Home Assistant entfernt. Lösche den Shopping-Radar-Eintrag „{title}“ oder richte ihn mit einer anderen Liste neu ein. Deine bisherigen Kaufdaten bleiben bis zum Löschen erhalten."
     }
   }
 }

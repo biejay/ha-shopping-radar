@@ -68,16 +68,16 @@ def _resolve_service_entry(hass: HomeAssistant, entry_id: str | None) -> Einkauf
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
             raise ServiceValidationError(
-                f"Einkaufsradar entry '{entry_id}' is not found or not loaded."
+                f"Shopping Radar entry '{entry_id}' is not found or not loaded."
             )
         return entry
 
     loaded = list(hass.config_entries.async_loaded_entries(DOMAIN))
     if not loaded:
-        raise HomeAssistantError("No active Einkaufsradar configuration entry loaded.")
+        raise HomeAssistantError("No active Shopping Radar configuration entry loaded.")
     if len(loaded) > 1:
         raise ServiceValidationError(
-            "Several Einkaufsradar lists are configured; please pass entry_id."
+            "Several Shopping Radar lists are configured; please pass entry_id."
         )
     return loaded[0]
 

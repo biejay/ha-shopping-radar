@@ -95,7 +95,7 @@ def _resolve_target_entry(
             connection.send_error(
                 msg_id,
                 "entry_not_loaded",
-                "Einkaufsradar config entry not found or not loaded.",
+                "Shopping Radar config entry not found or not loaded.",
             )
             return None
         return entry
@@ -106,7 +106,7 @@ def _resolve_target_entry(
             connection.send_error(
                 msg_id,
                 "entry_id_required",
-                "Several Einkaufsradar lists are configured; please pass entry_id.",
+                "Several Shopping Radar lists are configured; please pass entry_id.",
             )
             return None
 
@@ -115,7 +115,7 @@ def _resolve_target_entry(
         connection.send_error(
             msg_id,
             "no_entries",
-            "No Einkaufsradar config entries are currently configured.",
+            "No Shopping Radar config entries are currently configured.",
         )
         return None
     return entries[0]

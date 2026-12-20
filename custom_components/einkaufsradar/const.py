@@ -5,13 +5,13 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final[str] = "einkaufsradar"
-VERSION: Final[str] = "0.2.0"
+VERSION: Final[str] = "0.2.1"
 
 STATIC_URL_BASE: Final[str] = "/einkaufsradar_static"
 PANEL_URL_PATH: Final[str] = "einkaufsradar"
 PANEL_COMPONENT_NAME: Final[str] = "einkaufsradar-panel"
 PANEL_ICON: Final[str] = "mdi:radar"
-PANEL_TITLE_DE: Final[str] = "Einkaufsradar"
+PANEL_TITLE_DE: Final[str] = "Shopping Radar"
 PANEL_TITLE_EN: Final[str] = "Shopping Radar"
 
 SIGNAL_UPDATED: Final[str] = f"{DOMAIN}_updated"
@@ -47,7 +47,7 @@ DEFAULT_QUANTITY_FACTOR_ENABLED: Final[bool] = True
 DEFAULT_APPEND_SOURCE_TAG: Final[bool] = False
 DEFAULT_AI_ENTITY_ID: Final[str] = ""
 
-SOURCE_SUFFIX_DE: Final[str] = " (von Einkaufsradar)"
+SOURCE_SUFFIX_DE: Final[str] = " (von Shopping Radar)"
 SOURCE_SUFFIX_EN: Final[str] = " (from Shopping Radar)"
 
 # Fixed engine constants

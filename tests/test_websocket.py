@@ -301,7 +301,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     assert opt_res["success"] is True
     assert opt_res["result"]["options"]["append_source_tag"] is True
 
-    # 3. Add 'spülmittel' to list -> must receive '(von Einkaufsradar)' AND match on_open_list!
+    # 3. Add 'spülmittel' to list -> must receive '(von Shopping Radar)' AND match on_open_list!
     await client.send_json(
         {
             "id": 11,
@@ -312,7 +312,7 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     )
     add_res, _ = await _recv_until_id(client, 11)
     assert add_res["success"] is True
-    assert add_res["result"]["added"] == ["Spülmittel (von Einkaufsradar)"]
+    assert add_res["result"]["added"] == ["Spülmittel (von Shopping Radar)"]
 
     # Attempting to add again must skip as duplicate (matching strips '(von Einkaufsradar)')!
     await client.send_json(

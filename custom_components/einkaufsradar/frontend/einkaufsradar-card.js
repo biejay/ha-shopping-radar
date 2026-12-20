@@ -1,5 +1,5 @@
 /**
- * Einkaufsradar Compact Lovelace Teaser Card (<einkaufsradar-card>)
+ * Shopping Radar Compact Lovelace Teaser Card (<einkaufsradar-card>)
  *
  * Security & Performance:
  * - Zero dynamic innerHTML interpolation: all strings rendered via textContent.
@@ -234,7 +234,7 @@ class EinkaufsradarCard extends HTMLElement {
   _render() {
     if (!this._cardRoot) return;
     const isDe = String(this._hass?.language || "en").toLowerCase().startsWith("de");
-    const defaultTitle = isDe ? "Einkaufsradar" : "Shopping Radar";
+    const defaultTitle = "Shopping Radar";
     const cardTitle = this._config.title || this._state?.title || defaultTitle;
     const openLabel = isDe ? "Vollansicht →" : "Full view →";
 
@@ -343,7 +343,7 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "einkaufsradar-card")) {
   window.customCards.push({
     type: "einkaufsradar-card",
-    name: "Einkaufsradar",
+    name: "Shopping Radar",
     description: "Compact shopping suggestions card with link to full sidebar radar.",
     preview: true,
   });

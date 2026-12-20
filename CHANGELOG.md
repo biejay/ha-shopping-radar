@@ -1,6 +1,11 @@
 # Changelog
 
-Alle nennenswerten Änderungen an **Einkaufsradar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
+Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
+
+## v0.2.1 (2026-12-20)
+
+### Geändert (Changed)
+- **Einheitliche Benennung „Shopping Radar“:** Name der App, Seitenleisten-Titel, Lovelace-Kartenname, Übersetzungen (Deutsch & Englisch), Backup-Dateinamen sowie der optionale Listen-Zusatz (`(von Shopping Radar)` / `(from Shopping Radar)`) wurden durchgängig auf **Shopping Radar** vereinheitlicht (die interne Home-Assistant-Domain bleibt kompatibel, sodass bestehende Installationen und Daten nahtlos erhalten bleiben; auch ältere `(von Einkaufsradar)`-Einträge werden weiterhin duplikatfrei erkannt).
 
 ## v0.2.0 (2026-12-20)
 

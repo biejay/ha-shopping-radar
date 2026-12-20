@@ -168,7 +168,7 @@ async def async_suggest_ai_merges(
             "ai_task",
             "generate_data",
             {
-                "task_name": "Einkaufsradar Artikel-Gruppierung",
+                "task_name": "Shopping Radar Artikel-Gruppierung",
                 "entity_id": entity_id,
                 "instructions": prompt,
             },

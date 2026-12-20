@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect shopping list",
-        "description": "Select the Home Assistant to-do list that Einkaufsradar should monitor for checked-off items.",
+        "description": "Select the Home Assistant to-do list that Shopping Radar should monitor for checked-off items.",
         "data": {
           "todo_entity_id": "Shopping / To-do list",
           "disappearance_counts_as_purchase": "Vanishing open items count as purchased (Todoist & similar)"
@@ -14,13 +14,13 @@
       "entity_not_found": "The selected to-do entity could not be found."
     },
     "abort": {
-      "already_configured": "This shopping list is already configured in Einkaufsradar."
+      "already_configured": "This shopping list is already configured in Shopping Radar."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Einkaufsradar options",
+        "title": "Shopping Radar options",
         "description": "Adjust purchase tracking, forecast thresholds, and optional daily auto-push behavior.",
         "data": {
           "disappearance_counts_as_purchase": "Disappearing open items count as purchased (Todoist / auto-clear mode)",
@@ -78,8 +78,8 @@
       "description": "Add a tracked product back onto the monitored to-do list with duplicate protection.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar entry",
-          "description": "Target Einkaufsradar configuration entry (defaults to the first loaded list)."
+          "name": "Shopping Radar entry",
+          "description": "Target Shopping Radar configuration entry (defaults to the first loaded list)."
         },
         "item_key": {
           "name": "Product key",
@@ -96,8 +96,8 @@
       "description": "Push all currently eligible due or overdue items onto the monitored to-do list.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar entry",
-          "description": "Target Einkaufsradar configuration entry."
+          "name": "Shopping Radar entry",
+          "description": "Target Shopping Radar configuration entry."
         },
         "scope": {
           "name": "Scope",
@@ -114,8 +114,8 @@
       "description": "Temporarily pause suggestions for a product for a number of days without altering purchase history.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar entry",
-          "description": "Target Einkaufsradar configuration entry."
+          "name": "Shopping Radar entry",
+          "description": "Target Shopping Radar configuration entry."
         },
         "item_key": {
           "name": "Product key",
@@ -132,8 +132,8 @@
       "description": "Manually record an off-list or historical purchase.",
       "fields": {
         "entry_id": {
-          "name": "Einkaufsradar entry",
-          "description": "Target Einkaufsradar configuration entry."
+          "name": "Shopping Radar entry",
+          "description": "Target Shopping Radar configuration entry."
         },
         "summary": {
           "name": "Product name",
@@ -153,7 +153,7 @@
   "issues": {
     "todo_entity_removed": {
       "title": "Shopping list for “{title}” was removed",
-      "description": "The to-do list `{entity_id}` that Shopping Radar learns from was removed from Home Assistant. Delete the Einkaufsradar entry “{title}” or set it up again with another list. Your purchase history is kept until you delete the entry."
+      "description": "The to-do list `{entity_id}` that Shopping Radar learns from was removed from Home Assistant. Delete the Shopping Radar entry “{title}” or set it up again with another list. Your purchase history is kept until you delete the entry."
     }
   }
 }
