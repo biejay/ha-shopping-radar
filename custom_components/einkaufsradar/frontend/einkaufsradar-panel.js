@@ -731,6 +731,10 @@ function h(tag, props, ...children) {
   return el;
 }
 
+function setChildren(parent, ...children) {
+  parent.replaceChildren(...children.filter((c) => c instanceof Node));
+}
+
 function fmtLocalDate(iso, isDe) {
   if (!iso) return "–";
   const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -2469,7 +2473,8 @@ class EinkaufsradarPanel extends HTMLElement {
     );
 
     if (!st || !entries.length) {
-      this._root.replaceChildren(
+      setChildren(
+        this._root,
         header,
         h(
           "main",
@@ -2635,7 +2640,8 @@ class EinkaufsradarPanel extends HTMLElement {
           )
         : null;
 
-    this._root.replaceChildren(
+    setChildren(
+      this._root,
       header,
       h(
         "main",
