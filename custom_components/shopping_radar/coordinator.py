@@ -437,7 +437,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         if self._fetching_items:
             self._refresh_again = True
             return
-        self._schedule_refresh()
+        self._queue_todo_refresh()
 
     @callback
     def _handle_todo_report(self, _event: Event[Any]) -> None:
@@ -448,10 +448,17 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         """
         if self._fetching_items:
             return
-        self._schedule_refresh()
+        self._queue_todo_refresh()
 
     @callback
-    def _schedule_refresh(self) -> None:
+    def _queue_todo_refresh(self) -> None:
+        """Start an out-of-band refresh triggered by a to-do event.
+
+        Must NOT be named ``_schedule_refresh``: DataUpdateCoordinator calls that
+        method after every refresh to arm the next ``update_interval`` timer.
+        Overriding it turned each refresh into an immediate follow-up refresh,
+        i.e. an endless ``todo.get_items`` loop that pinned the event loop.
+        """
         self.entry.async_create_background_task(
             self.hass, self.async_refresh(), f"{DOMAIN}_refresh_{self.entry.entry_id}"
         )
@@ -712,7 +719,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             self._last_published = published
             async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
         if refresh_again:
-            self._schedule_refresh()
+            self._queue_todo_refresh()
         return snapshot
 
     async def async_recompute_only(

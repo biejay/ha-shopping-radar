@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.3.1 (2026-12-20)
+
+### Behoben (Fixed)
+- **Dauerlast von 100 % CPU behoben (Endlosschleife):** Seit v0.1.1 überschrieb der Coordinator versehentlich die interne Methode `_schedule_refresh` von Home Assistants `DataUpdateCoordinator`. Home Assistant ruft sie nach jeder Aktualisierung auf, um die nächste Abfrage in 5 Minuten einzuplanen; stattdessen startete sofort die nächste Aktualisierung. Folge: Hunderte `todo.get_items`-Aufrufe pro Sekunde, ein dauerhaft voll ausgelasteter CPU-Kern und ein träges Home Assistant. Die eigene Methode heißt jetzt `_queue_todo_refresh`, das 5-Minuten-Intervall greift wieder. Ein neuer Regressionstest stellt sicher, dass nach einer Aktualisierung keine weitere von selbst folgt.
+
 ## v0.3.0 (2026-12-20)
 
 ### Geändert (Breaking / Full Rename)

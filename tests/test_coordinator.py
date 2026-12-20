@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
@@ -13,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from custom_components.shopping_radar.config_flow import (
@@ -24,7 +26,10 @@ from custom_components.shopping_radar.const import (
     CONF_TODO_ENTITY_ID,
     DOMAIN,
 )
-from custom_components.shopping_radar.coordinator import apply_snapshot_transition
+from custom_components.shopping_radar.coordinator import (
+    ShoppingRadarCoordinator,
+    apply_snapshot_transition,
+)
 
 
 async def _create_entry(
@@ -387,3 +392,43 @@ async def test_entity_removal_creates_repair_issue_and_service_guards(
     await hass.async_block_till_done()
     assert issue_reg.async_get_issue(DOMAIN, f"todo_entity_removed_{entry_a.entry_id}") is None
 
+
+async def test_refresh_does_not_chain_into_endless_refresh_loop(
+    hass: HomeAssistant,
+    register_todo_entity,
+) -> None:
+    """Regression v0.3.1: a finished refresh arms the interval timer, not another refresh.
+
+    DataUpdateCoordinator calls ``self._schedule_refresh()`` after every refresh when
+    listeners exist. v0.1.1-v0.3.0 overrode that name with an immediate refresh, so
+    each refresh started the next one (~575 ``todo.get_items`` calls per second).
+    """
+    assert "_schedule_refresh" not in vars(ShoppingRadarCoordinator)
+
+    await register_todo_entity(
+        "ruhig",
+        "Ruhig",
+        initial_items=[
+            TodoItem(uid="r-1", summary="Salz", status=TodoItemStatus.NEEDS_ACTION),
+        ],
+    )
+    entry = await _create_entry(hass, "todo.ruhig")
+    coord = entry.runtime_data.coordinator
+    assert type(coord)._schedule_refresh is DataUpdateCoordinator._schedule_refresh
+
+    # With a listener attached the base class re-arms its timer after each refresh.
+    unsub = coord.async_add_listener(lambda: None)
+    try:
+        with patch.object(
+            coord,
+            "_async_fetch_todo_items_raw",
+            wraps=coord._async_fetch_todo_items_raw,
+        ) as spy_fetch:
+            await coord.async_refresh()
+            # Give any (wrongly) spawned background refresh tasks a chance to run.
+            for _ in range(50):
+                await asyncio.sleep(0)
+            await hass.async_block_till_done()
+            assert spy_fetch.call_count == 1
+    finally:
+        unsub()
