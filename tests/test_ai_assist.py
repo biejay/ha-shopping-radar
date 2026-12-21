@@ -2,23 +2,28 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.shopping_radar import ai_assist
 from custom_components.shopping_radar.ai_assist import (
     AI_STATUS_EMPTY,
     AI_STATUS_OK,
     AI_STATUS_TOO_FEW,
     AI_STATUS_UNREADABLE,
     MAX_ANSWER_EXCERPT,
+    AiScanRunner,
     async_suggest_ai_merges,
     extract_json_array,
     parse_ai_answer,
 )
+from custom_components.shopping_radar.const import DOMAIN
 
 
 @dataclass
@@ -30,10 +35,11 @@ class _Fc:
     raw_variants: list[str] = field(default_factory=list)
     total_purchases: int = 3
     ignored: bool = False
+    variant_notes: dict[str, list[str]] = field(default_factory=dict)
 
 
 _PRODUCTS = [
-    _Fc("banan", "Bananen", ["Bananen", "Bio Bananen"]),
+    _Fc("banan", "Bananen", ["Bananen", "Bio Bananen"], variant_notes={"Bio Bananen": ["Bio"]}),
     _Fc("spüli", "Spüli", ["Spüli"]),
     _Fc("spülmittel", "Spülmittel", ["Spülmittel"]),
 ]
@@ -222,3 +228,130 @@ async def test_conversation_answer_without_speech_is_empty(hass: HomeAssistant) 
         language="de",
     )
     assert res.status == AI_STATUS_EMPTY
+
+
+# ---- background runner -------------------------------------------------------
+
+
+def _runner(hass: HomeAssistant) -> AiScanRunner:
+    entry = MockConfigEntry(domain=DOMAIN, title="Wocheneinkauf")
+    entry.add_to_hass(hass)
+    return AiScanRunner(hass, entry)
+
+
+async def test_runner_keeps_outcome_after_the_scan(hass: HomeAssistant) -> None:
+    _register_ai(hass, '[{"source_key":"spüli","target_key":"spülmittel"}]')
+    runner = _runner(hass)
+    job = runner.async_start(
+        ai_entity_id="ai_task.ollama_lokal", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+    )
+    assert job["sent"] == 3
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    out = runner.serialize(_PRODUCTS)  # type: ignore[arg-type]
+    assert out is not None
+    assert out["state"] == "done"
+    assert out["finished_at"]
+    assert [s["source_key"] for s in out["result"]["suggestions"]] == ["spüli"]
+    assert out["auto_merged"][0]["ignored_words"] == ["Bio"]
+
+    # Merged away: the suggestion disappears from the kept outcome
+    without_source = [f for f in _PRODUCTS if f.item_key != "spüli"]
+    assert runner.serialize(without_source)["result"]["suggestions"] == []  # type: ignore[arg-type,index]
+    # Dismissed: hidden as well
+    runner.async_dismiss("spüli", "spülmittel")
+    assert runner.serialize(_PRODUCTS)["result"]["suggestions"] == []  # type: ignore[arg-type,index]
+
+
+async def test_runner_does_not_start_twice(hass: HomeAssistant) -> None:
+    release = asyncio.Event()
+    calls: list[ServiceCall] = []
+
+    async def _held(call: ServiceCall) -> dict[str, Any]:
+        calls.append(call)
+        await release.wait()
+        return {"data": "[]"}
+
+    hass.services.async_register(
+        "ai_task", "generate_data", _held, supports_response=SupportsResponse.ONLY
+    )
+    runner = _runner(hass)
+    first = runner.async_start(
+        ai_entity_id="ai_task.ollama_lokal", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+    )
+    await asyncio.sleep(0)
+    assert runner.running
+    assert runner.serialize(_PRODUCTS)["state"] == "running"  # type: ignore[arg-type,index]
+    second = runner.async_start(
+        ai_entity_id="ai_task.ollama_lokal", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+    )
+    assert second is first
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(calls) == 1
+    assert not runner.running
+
+
+async def test_runner_logs_and_keeps_ai_errors(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def _process(call: ServiceCall) -> dict[str, Any]:
+        return {
+            "response": {
+                "response_type": "error",
+                "speech": {"plain": {"speech": "Modell nicht geladen"}},
+            }
+        }
+
+    hass.services.async_register(
+        "conversation", "process", _process, supports_response=SupportsResponse.ONLY
+    )
+    runner = _runner(hass)
+    with caplog.at_level(logging.ERROR):
+        runner.async_start(
+            ai_entity_id="conversation.ollama", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+    out = runner.serialize(_PRODUCTS)  # type: ignore[arg-type]
+    assert out is not None
+    assert out["state"] == "error"
+    assert out["error_code"] == "ai_error"
+    assert "Modell nicht geladen" in out["error"]
+    assert "AI scan of 'Wocheneinkauf' with conversation.ollama failed" in caplog.text
+    assert "Modell nicht geladen" in caplog.text
+
+
+async def test_runner_gives_up_after_timeout(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ai_assist, "AI_SCAN_TIMEOUT_S", 0.05)
+
+    async def _slow(call: ServiceCall) -> dict[str, Any]:
+        await asyncio.sleep(5)
+        return {"data": "[]"}
+
+    hass.services.async_register(
+        "ai_task", "generate_data", _slow, supports_response=SupportsResponse.ONLY
+    )
+    runner = _runner(hass)
+    with caplog.at_level(logging.ERROR):
+        runner.async_start(
+            ai_entity_id="ai_task.ollama_lokal", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+    out = runner.serialize(_PRODUCTS)  # type: ignore[arg-type]
+    assert out is not None
+    assert out["state"] == "error"
+    assert out["error_code"] == "timeout"
+    assert "failed: No answer within" in caplog.text
+
+
+async def test_runner_logs_success(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    _register_ai(hass, "[]")
+    runner = _runner(hass)
+    with caplog.at_level(logging.INFO):
+        runner.async_start(
+            ai_entity_id="ai_task.ollama_lokal", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert "AI scan of 'Wocheneinkauf' with ai_task.ollama_lokal finished after" in caplog.text

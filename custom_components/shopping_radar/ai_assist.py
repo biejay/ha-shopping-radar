@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
 import time
+import uuid
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util import dt as dt_util
 
+from .const import SIGNAL_UPDATED
 from .forecast import ItemForecast
 
 _LOGGER = logging.getLogger(__name__)
@@ -22,6 +30,8 @@ _RE_CODE_FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECAS
 MAX_AI_PRODUCTS = 150
 MAX_ANSWER_EXCERPT = 400
 MAX_DISCARDED = 20
+# A small local model needs minutes for a long list; give up after this.
+AI_SCAN_TIMEOUT_S = 600
 
 # Outcome of one AI run, shown as-is in the panel.
 AI_STATUS_OK = "ok"  # answer was a readable JSON list (possibly empty)
@@ -349,3 +359,152 @@ async def async_suggest_ai_merges(
         answer_excerpt=_answer_excerpt(raw_answer) if entries and not validated else "",
         duration_s=duration_s,
     )
+
+
+def auto_merged_products(forecasts: Sequence[ItemForecast]) -> list[dict[str, Any]]:
+    """Products that already combine several spellings without any AI help."""
+    return [
+        {
+            "item_key": f.item_key,
+            "display_name": f.display_name,
+            "variants": list(f.raw_variants),
+            "ignored_words": sorted({w for ws in f.variant_notes.values() for w in ws}),
+        }
+        for f in forecasts
+        if not f.ignored and len(f.raw_variants) > 1
+    ]
+
+
+class AiScanRunner:
+    """Runs the AI merge scan of one list in the background and keeps its outcome.
+
+    On a small local model a scan takes minutes. The panel only starts it and then
+    reads the outcome from the list state, so a dropped connection, a locked phone
+    or a closed page no longer loses the result. The outcome stays until the next
+    scan (in memory only; a Home Assistant restart clears it).
+    """
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self._hass = hass
+        self._entry = entry
+        self.job: dict[str, Any] | None = None
+        self._dismissed: set[tuple[str, str]] = set()
+
+    @property
+    def running(self) -> bool:
+        return bool(self.job and self.job["state"] == "running")
+
+    @callback
+    def _notify(self) -> None:
+        async_dispatcher_send(self._hass, SIGNAL_UPDATED, self._entry.entry_id)
+
+    @callback
+    def async_start(
+        self,
+        *,
+        ai_entity_id: str,
+        forecasts: Sequence[ItemForecast],
+        language: str,
+    ) -> dict[str, Any]:
+        """Start a scan unless one is already running; return the current job."""
+        if self.running:
+            assert self.job is not None
+            return self.job
+        active = [f for f in forecasts if not f.ignored]
+        job: dict[str, Any] = {
+            "id": uuid.uuid4().hex[:10],
+            "state": "running",
+            "ai_entity_id": ai_entity_id,
+            "started_at": dt_util.utcnow().isoformat(),
+            "finished_at": None,
+            "checked": len(active),
+            "sent": min(len(active), MAX_AI_PRODUCTS),
+            "result": None,
+            "error": None,
+            "error_code": None,
+        }
+        self.job = job
+        self._dismissed = set()
+        self._entry.async_create_background_task(
+            self._hass,
+            self._async_run(job, list(forecasts), language),
+            name=f"shopping_radar_ai_scan_{self._entry.entry_id}",
+        )
+        self._notify()
+        return job
+
+    async def _async_run(
+        self, job: dict[str, Any], forecasts: list[ItemForecast], language: str
+    ) -> None:
+        ai_entity_id = job["ai_entity_id"]
+        title = self._entry.title
+        result: AiMergeResult | None = None
+        error: str | None = None
+        error_code: str | None = None
+        try:
+            async with asyncio.timeout(AI_SCAN_TIMEOUT_S):
+                result = await async_suggest_ai_merges(
+                    self._hass,
+                    ai_entity_id=ai_entity_id,
+                    forecasts=forecasts,
+                    language=language,
+                )
+        except TimeoutError:
+            error_code = "timeout"
+            error = f"No answer within {AI_SCAN_TIMEOUT_S // 60} minutes"
+            _LOGGER.error("AI scan of '%s' with %s failed: %s", title, ai_entity_id, error)
+        except (ValueError, HomeAssistantError) as err:
+            error_code = "ai_error"
+            error = str(err) or type(err).__name__
+            _LOGGER.error("AI scan of '%s' with %s failed: %s", title, ai_entity_id, error)
+        except Exception as err:  # noqa: BLE001
+            error_code = "unexpected"
+            error = str(err) or type(err).__name__
+            _LOGGER.exception("AI scan of '%s' with %s failed unexpectedly", title, ai_entity_id)
+        else:
+            _LOGGER.info(
+                "AI scan of '%s' with %s finished after %s s: %s, %d of %d products sent, "
+                "%d suggestions, %d discarded",
+                title,
+                ai_entity_id,
+                result.duration_s,
+                result.status,
+                result.sent,
+                job["checked"],
+                len(result.suggestions),
+                len(result.discarded),
+            )
+
+        if self.job is not job:
+            return
+        job["state"] = "error" if error_code else "done"
+        job["finished_at"] = dt_util.utcnow().isoformat()
+        job["result"] = result.as_dict() if result is not None else None
+        job["error"] = error
+        job["error_code"] = error_code
+        self._notify()
+
+    @callback
+    def async_dismiss(self, source_key: str, target_key: str) -> None:
+        """Hide one suggestion of the current outcome."""
+        self._dismissed.add((source_key, target_key))
+        self._notify()
+
+    def serialize(self, forecasts: Sequence[ItemForecast]) -> dict[str, Any] | None:
+        """Current job for the panel; suggestions already merged or dismissed are left out."""
+        if self.job is None:
+            return None
+        out = dict(self.job)
+        if out["result"] is not None:
+            keys = {f.item_key for f in forecasts if not f.ignored}
+            res = dict(out["result"])
+            res["suggestions"] = [
+                s
+                for s in res["suggestions"]
+                if s["source_key"] in keys
+                and s["target_key"] in keys
+                and (s["source_key"], s["target_key"]) not in self._dismissed
+            ]
+            out["result"] = res
+        out["auto_merged"] = auto_merged_products(forecasts)
+        return out

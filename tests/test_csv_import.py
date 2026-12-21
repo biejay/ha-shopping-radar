@@ -802,9 +802,15 @@ async def test_ai_result_lists_checked_and_automatically_merged_products(
         },
     )
     assert res["success"] is True, res
-    assert res["result"]["suggestions"] == []
-    assert res["result"]["checked"] == 2
-    merged = res["result"]["auto_merged"]
+    await hass.async_block_till_done(wait_background_tasks=True)
+    st = await _call(
+        client, 11, {"type": "shopping_radar/get_state", "entry_id": entry.entry_id}
+    )
+    job = st["result"]["ai_job"]
+    assert job["state"] == "done"
+    assert job["result"]["suggestions"] == []
+    assert job["checked"] == 2
+    merged = job["auto_merged"]
     assert len(merged) == 1 and merged[0]["display_name"] == "Bananen"
     assert set(merged[0]["variants"]) == {"Bananen", "Bio Bananen"}
     assert merged[0]["ignored_words"] == ["Bio"]

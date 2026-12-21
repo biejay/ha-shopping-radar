@@ -225,6 +225,12 @@ async def test_websocket_household_user_vs_admin_permissions(
                 "entry_id": entry.entry_id,
                 "ai_entity_id": "ai_task.local",
             },
+            {
+                "type": "shopping_radar/ai_dismiss",
+                "entry_id": entry.entry_id,
+                "source_key": "a",
+                "target_key": "b",
+            },
         ],
         start=40,
     ):
@@ -359,17 +365,47 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     )
     ai_res, _ = await _recv_until_id(client, 14)
     assert ai_res["success"] is True
-    sugs = ai_res["result"]["suggestions"]
+    # The scan only starts here and runs in the background (this mock AI answers at once)
+    assert ai_res["result"]["job"]["state"] in ("running", "done")
+    assert ai_res["result"]["job"]["ai_entity_id"] == "ai_task.ollama_lokal"
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    await client.send_json(
+        {"id": 15, "type": "shopping_radar/get_state", "entry_id": entry.entry_id}
+    )
+    st_res, _ = await _recv_until_id(client, 15)
+    job = st_res["result"]["ai_job"]
+    assert job["state"] == "done"
+    assert job["finished_at"]
+    result = job["result"]
+    sugs = result["suggestions"]
     assert len(sugs) == 1
     assert sugs[0]["source_key"] == "spüli"
     assert sugs[0]["target_key"] == "spülmittel"
     # The hallucinated product is reported, not silently dropped
-    assert ai_res["result"]["status"] == "ok"
-    assert ai_res["result"]["proposed"] == 2
-    assert ai_res["result"]["discarded"] == [
+    assert result["status"] == "ok"
+    assert result["proposed"] == 2
+    assert result["discarded"] == [
         {"source": "gibts_nicht", "target": "spülmittel", "why": "unknown"}
     ]
-    assert ai_res["result"]["ai_entity_id"] == "ai_task.ollama_lokal"
-    assert ai_res["result"]["sent"] == ai_res["result"]["checked"]
+    assert result["sent"] == job["checked"]
+
+    # A dismissed suggestion stays hidden in the kept outcome
+    await client.send_json(
+        {
+            "id": 16,
+            "type": "shopping_radar/ai_dismiss",
+            "entry_id": entry.entry_id,
+            "source_key": "spüli",
+            "target_key": "spülmittel",
+        }
+    )
+    dis_res, _ = await _recv_until_id(client, 16)
+    assert dis_res["success"] is True
+    await client.send_json(
+        {"id": 17, "type": "shopping_radar/get_state", "entry_id": entry.entry_id}
+    )
+    st_res, _ = await _recv_until_id(client, 17)
+    assert st_res["result"]["ai_job"]["result"]["suggestions"] == []
 
     await client.close()

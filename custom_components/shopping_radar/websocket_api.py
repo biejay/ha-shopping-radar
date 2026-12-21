@@ -11,7 +11,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .ai_assist import async_suggest_ai_merges, list_available_ai_agents
+from .ai_assist import list_available_ai_agents
 from .const import (
     CONF_AI_ENTITY_ID,
     CONF_APPEND_SOURCE_TAG,
@@ -206,6 +206,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_csv_undo)
     websocket_api.async_register_command(hass, ws_update_options)
     websocket_api.async_register_command(hass, ws_ai_suggest_merges)
+    websocket_api.async_register_command(hass, ws_ai_dismiss)
 
 
 @websocket_api.websocket_command(
@@ -295,6 +296,8 @@ def ws_get_state(
             "csv_imports": list(reversed(store.data.get("csv_imports", []))),
             "csv_mappings": dict(store.data.get("csv_mappings", {})),
             "events": list(reversed(store.data.get("events", [])[-25:])),
+            # Outcome of the last AI scan, or the running one (admins only)
+            "ai_job": entry.runtime_data.ai_scan.serialize(snap.forecasts) if is_admin else None,
         },
     )
 
@@ -807,37 +810,37 @@ async def ws_ai_suggest_merges(
         updated[CONF_AI_ENTITY_ID] = chosen_ai
         hass.config_entries.async_update_entry(entry, options=updated)
 
+    # The scan runs in the background: a small local model needs minutes, and the
+    # outcome must survive a dropped connection. The panel reads it from get_state.
     snap = entry.runtime_data.coordinator.data
-    try:
-        result = await async_suggest_ai_merges(
-            hass,
-            ai_entity_id=chosen_ai,
-            forecasts=list(snap.forecasts),
-            language=hass.config.language or "de",
-        )
-    except Exception as err:  # noqa: BLE001
-        # Some errors (e.g. timeouts) carry no message: name the error type then.
-        connection.send_error(msg["id"], "ai_error", str(err) or type(err).__name__)
-        return
-
-    checked = [f for f in snap.forecasts if not f.ignored]
-    auto_merged = [
-        {
-            "item_key": f.item_key,
-            "display_name": f.display_name,
-            "variants": list(f.raw_variants),
-            "ignored_words": sorted({w for ws in f.variant_notes.values() for w in ws}),
-        }
-        for f in checked
-        if len(f.raw_variants) > 1
-    ]
-    connection.send_result(
-        msg["id"],
-        {
-            **result.as_dict(),
-            "checked": len(checked),
-            "auto_merged": auto_merged,
-            "ai_entity_id": chosen_ai,
-        },
+    runner = entry.runtime_data.ai_scan
+    runner.async_start(
+        ai_entity_id=chosen_ai,
+        forecasts=list(snap.forecasts),
+        language=hass.config.language or "de",
     )
+    connection.send_result(msg["id"], {"job": runner.serialize(snap.forecasts)})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "shopping_radar/ai_dismiss",
+        vol.Required("entry_id"): str,
+        vol.Required("source_key"): str,
+        vol.Required("target_key"): str,
+    }
+)
+@callback
+def ws_ai_dismiss(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Hide one AI suggestion from the kept scan outcome (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    entry.runtime_data.ai_scan.async_dismiss(msg["source_key"], msg["target_key"])
+    connection.send_result(msg["id"], {})
 

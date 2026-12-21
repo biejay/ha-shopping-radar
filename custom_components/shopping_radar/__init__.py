@@ -20,6 +20,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
+from .ai_assist import AiScanRunner
 from .const import (
     DEFAULT_AUTO_PUSH_MIN_CONFIDENCE,
     DEFAULT_AUTO_PUSH_SCOPE,
@@ -57,6 +58,7 @@ class ShoppingRadarRuntimeData:
 
     store: ShoppingRadarStore
     coordinator: ShoppingRadarCoordinator
+    ai_scan: AiScanRunner
 
 
 type ShoppingRadarConfigEntry = ConfigEntry[ShoppingRadarRuntimeData]
@@ -243,6 +245,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ShoppingRadarConfigEntry
     entry.runtime_data = ShoppingRadarRuntimeData(
         store=store,
         coordinator=coordinator,
+        ai_scan=AiScanRunner(hass, entry),
     )
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))

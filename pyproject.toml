@@ -1,6 +1,6 @@
 [project]
 name = "ha-shopping-radar"
-version = "0.4.1"
+version = "0.4.2"
 description = "Shopping Radar — Smart shopping interval forecast & sidebar dashboard for Home Assistant to-do lists"
 readme = "README.md"
 license = { text = "MIT" }

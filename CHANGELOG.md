@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.4.2 (2026-12-21)
+
+### Behoben (Fixed)
+- **KI-Prüfung läuft jetzt im Hintergrund in Home Assistant.** Mit einem kleinen lokalen Modell dauert eine Prüfung bei großen Listen mehrere Minuten. Bisher musste das Panel die ganze Zeit verbunden bleiben; ging der Bildschirm aus oder wechselte man die App, war das Ergebnis weg und die Karte zeigte einen Fehler. Jetzt startet der Knopf die Prüfung nur, die Karte zeigt „KI prüft N Produkte – läuft seit 1:10“ und holt das Ergebnis von selbst ab, auch nach Neuladen oder späterem Öffnen der Seite. Das Ergebnis bleibt bis zur nächsten Prüfung stehen (bis zu einem Neustart von Home Assistant), mit Uhrzeit. Ausgeblendete und zusammengeführte Vorschläge bleiben verschwunden.
+- **Jede KI-Prüfung steht im Home-Assistant-Log:** Fehler als Fehlermeldung mit Ursache, erfolgreiche Läufe als Info (Dauer, Zahl der Produkte, Vorschläge, verworfene Vorschläge).
+- Antwortet die KI nicht innerhalb von 10 Minuten, bricht die Prüfung mit einer klaren Meldung ab, statt endlos zu warten.
+
 ## v0.4.1 (2026-12-21)
 
 ### Behoben (Fixed)

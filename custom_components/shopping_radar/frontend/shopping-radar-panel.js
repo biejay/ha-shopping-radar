@@ -624,6 +624,10 @@ const PANEL_STYLES = `
     font-size: 12px;
     line-height: 1.4;
   }
+  .ai-running {
+    background: rgba(2, 132, 199, 0.08);
+    border: 1px solid rgba(2, 132, 199, 0.35);
+  }
   .ai-error-text {
     overflow-wrap: anywhere;
   }
@@ -999,6 +1003,12 @@ const I18N = {
     aiDiscardUnknown: (src, dst) => `„${src}“ → „${dst}“: Produkt nicht in der Liste`,
     aiDiscardSame: (src, dst) => `„${src}“ → „${dst}“: ist bereits dasselbe Produkt`,
     aiDiscardInvalid: "Eintrag ohne Quell- oder Zielprodukt",
+    aiRunning: (n) => `KI prüft ${n} Produkte – läuft seit `,
+    aiRunningHint:
+      "Mit einem kleinen lokalen Modell dauert das einige Minuten. Du kannst die Seite verlassen – das Ergebnis erscheint hier, sobald es fertig ist.",
+    aiTimeout: (min) => `Die KI hat nicht innerhalb von ${min} Minuten geantwortet.`,
+    aiFinishedAt: (when) => `Ergebnis von ${when}`,
+    aiFailedAt: (when) => `Abgebrochen um ${when}`,
     connected: "Verbunden",
     unavailable: "Liste nicht erreichbar",
     openCount: (n) => `${n} offen`,
@@ -1315,6 +1325,12 @@ const I18N = {
     aiDiscardUnknown: (src, dst) => `“${src}” → “${dst}”: product not in the list`,
     aiDiscardSame: (src, dst) => `“${src}” → “${dst}”: already the same product`,
     aiDiscardInvalid: "Entry without a source or target product",
+    aiRunning: (n) => `AI is checking ${n} products – running for `,
+    aiRunningHint:
+      "With a small local model this takes a few minutes. You can leave this page – the result shows up here once it is done.",
+    aiTimeout: (min) => `The AI did not answer within ${min} minutes.`,
+    aiFinishedAt: (when) => `Result from ${when}`,
+    aiFailedAt: (when) => `Failed at ${when}`,
     connected: "Connected",
     unavailable: "List unavailable",
     openCount: (n) => `${n} open`,
@@ -1447,6 +1463,24 @@ const I18N = {
 /**
  * XSS-safe hyperscript DOM builder: string children are always inserted as Text nodes.
  */
+/** "1:05" since a start time (ms). */
+function fmtElapsed(startMs) {
+  if (!Number.isFinite(startMs)) return "…";
+  const secs = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+}
+
+/** Time of day for today, otherwise day + time. */
+function fmtWhen(iso, isDe) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const locale = isDe ? "de-DE" : "en-GB";
+  const sameDay = d.toDateString() === new Date().toDateString();
+  const time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  if (sameDay) return isDe ? `${time} Uhr` : time;
+  return `${d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit" })}, ${time}`;
+}
+
 function h(tag, props, ...children) {
   const el = document.createElement(tag);
   if (props) {
@@ -2206,6 +2240,10 @@ class ShoppingRadarPanel extends HTMLElement {
     this._csvNewKeys = null;
     this._manualResult = null;
     this._aiMeta = null;
+    this._aiJob = null;
+    this._aiStartError = null;
+    this._aiTicker = null;
+    this._aiTicks = 0;
   }
 
   set hass(hass) {
@@ -2250,6 +2288,7 @@ class ShoppingRadarPanel extends HTMLElement {
       this._unsubWS();
     }
     this._unsubWS = null;
+    this._stopAiTicker();
   }
 
   _t() {
@@ -2350,6 +2389,7 @@ class ShoppingRadarPanel extends HTMLElement {
       this._selectedEntryId = data.selected_entry_id || null;
 
       if (!this._demoMode) {
+        this._applyAiJob(data.ai_job || null);
         const selectable = new Set(
           (data.forecasts || []).filter((f) => !f.on_open_list).map((f) => f.item_key)
         );
@@ -3102,43 +3142,116 @@ class ShoppingRadarPanel extends HTMLElement {
     }
 
     if (!this._hass || !this._selectedEntryId) return;
+    this._aiStartError = null;
     this._aiLoading = true;
     this._render();
     try {
+      // Home Assistant runs the scan in the background and keeps the outcome;
+      // it arrives with the list state (see _applyAiJob).
       const res = await this._hass.callWS({
         type: "shopping_radar/ai_suggest_merges",
         entry_id: this._selectedEntryId,
         ai_entity_id: aiEntityId,
       });
-      this._aiSuggestions = Array.isArray(res?.suggestions) ? res.suggestions : [];
-      this._aiMeta = {
-        status: String(res?.status || "ok"),
-        checked: Number(res?.checked || 0),
-        sent: Number(res?.sent ?? res?.checked ?? 0),
-        proposed: Number(res?.proposed || 0),
-        discarded: Array.isArray(res?.discarded) ? res.discarded : [],
-        answer_excerpt: String(res?.answer_excerpt || ""),
-        duration_s: typeof res?.duration_s === "number" ? res.duration_s : null,
-        ai_entity_id: String(res?.ai_entity_id || aiEntityId || ""),
-        auto_merged: Array.isArray(res?.auto_merged) ? res.auto_merged : [],
-      };
+      this._applyAiJob(res?.job || null);
     } catch (err) {
-      // Show the failure on the card itself, not just as a passing toast.
-      this._aiSuggestions = [];
-      this._aiMeta = {
-        status: "error",
+      // The scan could not even start: show why on the card itself.
+      this._aiStartError = {
         error: String(err?.message || err?.code || "AI error"),
         ai_entity_id: String(aiEntityId || ""),
-        auto_merged: [],
       };
+      this._applyAiJob(this._aiJob);
     } finally {
-      this._aiLoading = false;
       this._render();
     }
   }
 
+  /** Take over the AI scan job kept by Home Assistant (running, done or failed). */
+  _applyAiJob(job) {
+    if (this._demoMode) return;
+    this._aiJob = job || null;
+    const running = Boolean(job && job.state === "running");
+    this._aiLoading = running;
+    if (running) {
+      this._aiStartError = null;
+      this._aiSuggestions = null;
+      this._aiMeta = null;
+      this._startAiTicker();
+      return;
+    }
+    this._stopAiTicker();
+    if (this._aiStartError) {
+      this._aiSuggestions = [];
+      this._aiMeta = { status: "error", ...this._aiStartError, auto_merged: [] };
+    } else if (!job) {
+      this._aiSuggestions = null;
+      this._aiMeta = null;
+    } else if (job.state === "error") {
+      this._aiSuggestions = [];
+      this._aiMeta = {
+        status: "error",
+        error: String(job.error || ""),
+        error_code: job.error_code || null,
+        ai_entity_id: String(job.ai_entity_id || ""),
+        finished_at: job.finished_at || null,
+        auto_merged: [],
+      };
+    } else {
+      const res = job.result || {};
+      this._aiSuggestions = Array.isArray(res.suggestions) ? res.suggestions : [];
+      this._aiMeta = {
+        status: String(res.status || "ok"),
+        checked: Number(job.checked || 0),
+        sent: Number(res.sent ?? job.sent ?? 0),
+        proposed: Number(res.proposed || 0),
+        discarded: Array.isArray(res.discarded) ? res.discarded : [],
+        answer_excerpt: String(res.answer_excerpt || ""),
+        duration_s: typeof res.duration_s === "number" ? res.duration_s : null,
+        ai_entity_id: String(job.ai_entity_id || ""),
+        finished_at: job.finished_at || null,
+        auto_merged: Array.isArray(job.auto_merged) ? job.auto_merged : [],
+      };
+    }
+  }
+
+  _startAiTicker() {
+    if (this._aiTicker) return;
+    this._aiTicks = 0;
+    this._aiTicker = setInterval(() => {
+      this._aiTicks += 1;
+      const started = Date.parse(this._aiJob?.started_at || "");
+      for (const el of this.shadowRoot?.querySelectorAll("[data-ai-elapsed]") || []) {
+        el.textContent = fmtElapsed(started);
+      }
+      // Fallback if an update event was missed (e.g. after a reconnect).
+      if (this._aiTicks % 15 === 0) this._fetchState();
+    }, 1000);
+  }
+
+  _stopAiTicker() {
+    if (this._aiTicker) clearInterval(this._aiTicker);
+    this._aiTicker = null;
+  }
+
   /** Outcome of the last AI scan: what happened, and why nothing came of it if so. */
   _renderAiStatus(t, aiAgents) {
+    const job = this._aiJob;
+    if (!this._demoMode && this._aiLoading) {
+      // Start request still on its way: nothing to show yet.
+      if (!job || job.state !== "running") return null;
+      return h(
+        "div",
+        { className: "csv-msg ai-running", "data-ai-status": "running" },
+        h(
+          "strong",
+          null,
+          "⏳ ",
+          t.aiRunning(job.sent),
+          h("span", { "data-ai-elapsed": "1" }, fmtElapsed(Date.parse(job.started_at || "")))
+        ),
+        h("div", null, t.aiRunningHint)
+      );
+    }
     const meta = this._aiMeta;
     const sugs = this._aiSuggestions || [];
     if (!meta) {
@@ -3162,7 +3275,14 @@ class ShoppingRadarPanel extends HTMLElement {
         "div",
         { className: "csv-msg csv-msg-err" },
         h("strong", null, t.aiErrorTitle),
-        h("div", { className: "ai-error-text" }, meta.error)
+        h(
+          "div",
+          { className: "ai-error-text" },
+          meta.error_code === "timeout" ? t.aiTimeout(10) : meta.error
+        ),
+        meta.finished_at
+          ? h("div", { className: "csv-note" }, t.aiFailedAt(fmtWhen(meta.finished_at, this._isDe())))
+          : null
       );
     } else if (meta.status === "too_few") {
       box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiTooFew(meta.sent));
@@ -3188,8 +3308,17 @@ class ShoppingRadarPanel extends HTMLElement {
       meta.checked > meta.sent && meta.status !== "error"
         ? h("div", { className: "csv-note" }, t.aiPartialSent(meta.sent, meta.checked))
         : null,
-      meta.status !== "too_few" && meta.status !== "error" && agentName
-        ? h("div", { className: "csv-note", style: { marginTop: "6px" } }, t.aiRunMeta(agentName, meta.duration_s))
+      meta.status !== "error" && (meta.finished_at || (meta.status !== "too_few" && agentName))
+        ? h(
+            "div",
+            { className: "csv-note", style: { marginTop: "6px" } },
+            [
+              meta.finished_at ? t.aiFinishedAt(fmtWhen(meta.finished_at, this._isDe())) : null,
+              meta.status !== "too_few" && agentName ? t.aiRunMeta(agentName, meta.duration_s) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          )
         : null
     );
   }
@@ -3475,7 +3604,7 @@ class ShoppingRadarPanel extends HTMLElement {
           this._aiLoading ? t.aiAnalyzing : t.aiAnalyzeBtn
         )
       ),
-      Array.isArray(this._aiSuggestions) ? this._renderAiStatus(t, aiAgents) : null,
+      Array.isArray(this._aiSuggestions) || this._aiLoading ? this._renderAiStatus(t, aiAgents) : null,
       Array.isArray(this._aiSuggestions) && this._aiSuggestions.length
         ? h(
             "div",
@@ -3529,6 +3658,16 @@ class ShoppingRadarPanel extends HTMLElement {
                               x.target_key === sug.target_key
                             )
                         );
+                        if (!this._demoMode && this._hass && this._selectedEntryId) {
+                          this._hass
+                            .callWS({
+                              type: "shopping_radar/ai_dismiss",
+                              entry_id: this._selectedEntryId,
+                              source_key: sug.source_key,
+                              target_key: sug.target_key,
+                            })
+                            .catch(() => {});
+                        }
                         this._render();
                       },
                     },
