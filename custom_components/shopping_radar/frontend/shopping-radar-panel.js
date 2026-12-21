@@ -611,6 +611,22 @@ const PANEL_STYLES = `
     border: 1px solid rgba(239, 68, 68, 0.45);
     color: var(--error-color, #dc2626);
   }
+  pre.ai-excerpt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 180px;
+    overflow: auto;
+    margin: 4px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(127, 127, 127, 0.1);
+    color: var(--primary-text-color, #111827);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .ai-error-text {
+    overflow-wrap: anywhere;
+  }
   .csv-msg-ok {
     background: rgba(16, 185, 129, 0.12);
     border: 1px solid rgba(16, 185, 129, 0.45);
@@ -960,9 +976,29 @@ const I18N = {
       `„${entered}“ zählt zu „${shown}“ (automatisch zusammengefasst)`,
     manualCountsSame: (shown) => `Gespeichert unter „${shown}“.`,
     historyEnteredAs: (entered, shown) => `${entered} → ${shown}`,
-    aiCheckedNone: (n) => `${n} Produkte geprüft, keine weiteren Zusammenführungen nötig.`,
+    aiCheckedNone: (n) => `Die KI hat ${n} Produkte geprüft – keine weiteren Zusammenführungen nötig.`,
     aiAutoMergedTitle: (n) => `Bereits automatisch zusammengefasst (${n})`,
     aiAutoMergedNone: "Keine Produkte mit mehreren Schreibweisen.",
+    aiRunMeta: (name, secs) =>
+      `Antwort von ${name}${secs != null ? ` nach ${String(secs).replace(".", ",")} s` : ""}`,
+    aiTooFew: (n) =>
+      `Nur ${n} Produkt${n === 1 ? "" : "e"} in der Liste – für einen Abgleich braucht es mindestens zwei. Die KI wurde nicht gefragt.`,
+    aiErrorTitle: "KI-Durchlauf fehlgeschlagen – es wurde nichts zusammengeführt.",
+    aiUnreadableTitle: "KI-Antwort nicht auswertbar – es wurde nichts zusammengeführt.",
+    aiUnreadableHint:
+      "Die KI hat keine Liste im erwarteten Format geliefert. Starte die Prüfung noch einmal oder wähle ein anderes Modell.",
+    aiEmptyTitle: "Die KI hat eine leere Antwort geliefert – es wurde nichts zusammengeführt.",
+    aiAnswerStart: "Anfang der Antwort:",
+    aiPartialSent: (sent, total) =>
+      `Nur die ersten ${sent} von ${total} Produkten wurden an die KI geschickt.`,
+    aiAllDiscarded: (n) =>
+      n === 1
+        ? "Die KI hat 1 Vorschlag gemacht, der aber nicht zu deiner Liste passt – es wurde nichts zusammengeführt."
+        : `Die KI hat ${n} Vorschläge gemacht, die aber nicht zu deiner Liste passen – es wurde nichts zusammengeführt.`,
+    aiDiscardedTitle: (n) => `${n} KI-Vorschl${n === 1 ? "ag" : "äge"} verworfen`,
+    aiDiscardUnknown: (src, dst) => `„${src}“ → „${dst}“: Produkt nicht in der Liste`,
+    aiDiscardSame: (src, dst) => `„${src}“ → „${dst}“: ist bereits dasselbe Produkt`,
+    aiDiscardInvalid: "Eintrag ohne Quell- oder Zielprodukt",
     connected: "Verbunden",
     unavailable: "Liste nicht erreichbar",
     openCount: (n) => `${n} offen`,
@@ -1258,9 +1294,27 @@ const I18N = {
       `“${entered}” counts towards “${shown}” (combined automatically)`,
     manualCountsSame: (shown) => `Saved under “${shown}”.`,
     historyEnteredAs: (entered, shown) => `${entered} → ${shown}`,
-    aiCheckedNone: (n) => `${n} products checked, no further merges needed.`,
+    aiCheckedNone: (n) => `The AI checked ${n} products – no further merges needed.`,
     aiAutoMergedTitle: (n) => `Already combined automatically (${n})`,
     aiAutoMergedNone: "No products with several spellings.",
+    aiRunMeta: (name, secs) => `Answer from ${name}${secs != null ? ` after ${secs} s` : ""}`,
+    aiTooFew: (n) =>
+      `Only ${n} product${n === 1 ? "" : "s"} in the list – a scan needs at least two. The AI was not asked.`,
+    aiErrorTitle: "AI scan failed – nothing was merged.",
+    aiUnreadableTitle: "AI answer could not be read – nothing was merged.",
+    aiUnreadableHint:
+      "The AI did not reply with a list in the expected format. Run the scan again or pick another model.",
+    aiEmptyTitle: "The AI returned an empty answer – nothing was merged.",
+    aiAnswerStart: "Start of the answer:",
+    aiPartialSent: (sent, total) => `Only the first ${sent} of ${total} products were sent to the AI.`,
+    aiAllDiscarded: (n) =>
+      n === 1
+        ? "The AI made 1 suggestion, but it does not match your list – nothing was merged."
+        : `The AI made ${n} suggestions, but none match your list – nothing was merged.`,
+    aiDiscardedTitle: (n) => `${n} AI suggestion${n === 1 ? "" : "s"} discarded`,
+    aiDiscardUnknown: (src, dst) => `“${src}” → “${dst}”: product not in the list`,
+    aiDiscardSame: (src, dst) => `“${src}” → “${dst}”: already the same product`,
+    aiDiscardInvalid: "Entry without a source or target product",
     connected: "Connected",
     unavailable: "List unavailable",
     openCount: (n) => `${n} open`,
@@ -3058,15 +3112,108 @@ class ShoppingRadarPanel extends HTMLElement {
       });
       this._aiSuggestions = Array.isArray(res?.suggestions) ? res.suggestions : [];
       this._aiMeta = {
+        status: String(res?.status || "ok"),
         checked: Number(res?.checked || 0),
+        sent: Number(res?.sent ?? res?.checked ?? 0),
+        proposed: Number(res?.proposed || 0),
+        discarded: Array.isArray(res?.discarded) ? res.discarded : [],
+        answer_excerpt: String(res?.answer_excerpt || ""),
+        duration_s: typeof res?.duration_s === "number" ? res.duration_s : null,
+        ai_entity_id: String(res?.ai_entity_id || aiEntityId || ""),
         auto_merged: Array.isArray(res?.auto_merged) ? res.auto_merged : [],
       };
     } catch (err) {
-      this._showToast(err?.message || "AI error");
+      // Show the failure on the card itself, not just as a passing toast.
+      this._aiSuggestions = [];
+      this._aiMeta = {
+        status: "error",
+        error: String(err?.message || err?.code || "AI error"),
+        ai_entity_id: String(aiEntityId || ""),
+        auto_merged: [],
+      };
     } finally {
       this._aiLoading = false;
       this._render();
     }
+  }
+
+  /** Outcome of the last AI scan: what happened, and why nothing came of it if so. */
+  _renderAiStatus(t, aiAgents) {
+    const meta = this._aiMeta;
+    const sugs = this._aiSuggestions || [];
+    if (!meta) {
+      // Demo mode has no run details.
+      return sugs.length
+        ? null
+        : h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiNoSuggestions);
+    }
+    const excerpt = meta.answer_excerpt
+      ? h(
+          "div",
+          { style: { marginTop: "8px" } },
+          h("div", null, t.aiAnswerStart),
+          h("pre", { className: "ai-excerpt" }, meta.answer_excerpt)
+        )
+      : null;
+    const discarded = meta.discarded || [];
+    let box = null;
+    if (meta.status === "error") {
+      box = h(
+        "div",
+        { className: "csv-msg csv-msg-err" },
+        h("strong", null, t.aiErrorTitle),
+        h("div", { className: "ai-error-text" }, meta.error)
+      );
+    } else if (meta.status === "too_few") {
+      box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiTooFew(meta.sent));
+    } else if (meta.status === "unreadable" || meta.status === "empty") {
+      box = h(
+        "div",
+        { className: "csv-msg csv-msg-warn" },
+        h("strong", null, meta.status === "empty" ? t.aiEmptyTitle : t.aiUnreadableTitle),
+        h("div", null, t.aiUnreadableHint),
+        excerpt
+      );
+    } else if (!sugs.length && meta.proposed > 0 && !discarded.every((d) => d.why === "same")) {
+      box = h("div", { className: "csv-msg csv-msg-warn" }, h("strong", null, t.aiAllDiscarded(meta.proposed)), excerpt);
+    } else if (!sugs.length) {
+      box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiCheckedNone(meta.sent));
+    }
+    const agent = (aiAgents || []).find((a) => a.entity_id === meta.ai_entity_id);
+    const agentName = agent?.name || meta.ai_entity_id;
+    return h(
+      "div",
+      { "data-ai-status": meta.status },
+      box,
+      meta.checked > meta.sent && meta.status !== "error"
+        ? h("div", { className: "csv-note" }, t.aiPartialSent(meta.sent, meta.checked))
+        : null,
+      meta.status !== "too_few" && meta.status !== "error" && agentName
+        ? h("div", { className: "csv-note", style: { marginTop: "6px" } }, t.aiRunMeta(agentName, meta.duration_s))
+        : null
+    );
+  }
+
+  /** AI suggestions that could not be used, with the reason for each. */
+  _renderAiDiscarded(t) {
+    const list = this._aiMeta?.discarded || [];
+    if (!list.length) return null;
+    return h(
+      "details",
+      { style: { marginTop: "10px" } },
+      h("summary", { style: { cursor: "pointer", fontSize: "13px" } }, t.aiDiscardedTitle(list.length)),
+      list.map((d) =>
+        h(
+          "div",
+          { className: "setting-desc", style: { margin: "6px 0" } },
+          d.why === "same"
+            ? t.aiDiscardSame(d.source, d.target)
+            : d.why === "unknown"
+              ? t.aiDiscardUnknown(d.source, d.target)
+              : t.aiDiscardInvalid
+        )
+      )
+    );
   }
 
   async _applyAiMergeSuggestion(sug) {
@@ -3328,76 +3475,72 @@ class ShoppingRadarPanel extends HTMLElement {
           this._aiLoading ? t.aiAnalyzing : t.aiAnalyzeBtn
         )
       ),
-      Array.isArray(this._aiSuggestions)
-        ? this._aiSuggestions.length
-          ? h(
-              "div",
-              null,
-              this._aiSuggestions.map((sug) =>
+      Array.isArray(this._aiSuggestions) ? this._renderAiStatus(t, aiAgents) : null,
+      Array.isArray(this._aiSuggestions) && this._aiSuggestions.length
+        ? h(
+            "div",
+            null,
+            this._aiSuggestions.map((sug) =>
+              h(
+                "div",
+                { className: "ai-sug-card" },
                 h(
                   "div",
-                  { className: "ai-sug-card" },
+                  { className: "setting-info" },
                   h(
                     "div",
-                    { className: "setting-info" },
-                    h(
-                      "div",
-                      { className: "setting-title" },
-                      t.aiMergeArrow(sug.source_name, sug.target_name)
-                    ),
-                    sug.suggested_name
-                      ? h(
-                          "div",
-                          { className: "setting-desc" },
-                          t.aiSuggestedName(sug.suggested_name)
-                        )
-                      : null,
-                    sug.reason
-                      ? h("div", { className: "setting-desc" }, sug.reason)
-                      : null
+                    { className: "setting-title" },
+                    t.aiMergeArrow(sug.source_name, sug.target_name)
+                  ),
+                  sug.suggested_name
+                    ? h(
+                        "div",
+                        { className: "setting-desc" },
+                        t.aiSuggestedName(sug.suggested_name)
+                      )
+                    : null,
+                  sug.reason
+                    ? h("div", { className: "setting-desc" }, sug.reason)
+                    : null
+                ),
+                h(
+                  "div",
+                  { className: "setting-control" },
+                  h(
+                    "button",
+                    {
+                      className: "btn btn-primary",
+                      type: "button",
+                      disabled: !isAdmin,
+                      onClick: () => this._applyAiMergeSuggestion(sug),
+                    },
+                    t.mergeBtn
                   ),
                   h(
-                    "div",
-                    { className: "setting-control" },
-                    h(
-                      "button",
-                      {
-                        className: "btn btn-primary",
-                        type: "button",
-                        disabled: !isAdmin,
-                        onClick: () => this._applyAiMergeSuggestion(sug),
+                    "button",
+                    {
+                      className: "btn",
+                      type: "button",
+                      onClick: () => {
+                        this._aiSuggestions = (this._aiSuggestions || []).filter(
+                          (x) =>
+                            !(
+                              x.source_key === sug.source_key &&
+                              x.target_key === sug.target_key
+                            )
+                        );
+                        this._render();
                       },
-                      t.mergeBtn
-                    ),
-                    h(
-                      "button",
-                      {
-                        className: "btn",
-                        type: "button",
-                        onClick: () => {
-                          this._aiSuggestions = (this._aiSuggestions || []).filter(
-                            (x) =>
-                              !(
-                                x.source_key === sug.source_key &&
-                                x.target_key === sug.target_key
-                              )
-                          );
-                          this._render();
-                        },
-                      },
-                      t.aiDismissBtn
-                    )
+                    },
+                    t.aiDismissBtn
                   )
                 )
               )
             )
-          : h(
-              "div",
-              { className: "setting-desc", style: { marginTop: "12px" } },
-              this._aiMeta ? t.aiCheckedNone(this._aiMeta.checked) : t.aiNoSuggestions
-            )
+          )
         : null,
-      Array.isArray(this._aiSuggestions) && this._aiMeta
+      Array.isArray(this._aiSuggestions) ? this._renderAiDiscarded(t) : null,
+      Array.isArray(this._aiSuggestions) && this._aiMeta && this._aiMeta.status !== "error"
         ? h(
             "details",
             { style: { marginTop: "10px" }, open: this._aiMeta.auto_merged.length > 0 },

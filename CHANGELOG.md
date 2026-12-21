@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.4.1 (2026-12-21)
+
+### Behoben (Fixed)
+- **KI-Prüfung meldet jetzt, was wirklich passiert ist.** Bisher erschien „keine Zusammenführungen nötig“ auch dann, wenn die KI etwas Unlesbares (z. B. Fließtext statt einer Liste) oder gar nichts geantwortet hatte. Ein misslungener Lauf sah so aus wie ein erfolgreicher ohne Treffer. Jetzt zeigt die KI-Karte:
+  - „KI-Antwort nicht auswertbar“ bzw. „leere Antwort“ mit dem Anfang der Antwort; zusätzlich steht eine Warnung im Home-Assistant-Log.
+  - Fehler der KI (z. B. Modell nicht geladen, Zeitüberschreitung) dauerhaft auf der Karte statt nur kurz als Hinweis.
+  - Verworfene KI-Vorschläge mit Grund („Produkt nicht in der Liste“, „ist bereits dasselbe Produkt“), statt sie stillschweigend wegzulassen.
+  - „Nur 1 Produkt – die KI wurde nicht gefragt“, wenn für einen Abgleich weniger als zwei Produkte da sind.
+  - Welche KI geantwortet hat und wie lange es dauerte; bei mehr als 150 Produkten den Hinweis, dass nur die ersten 150 geprüft wurden.
+- Nennt die KI Produktnamen oder Schreibweisen statt der internen Schlüssel, werden ihre Vorschläge trotzdem erkannt.
+
 ## v0.4.0 (2026-12-20)
 
 ### Neu (Added)

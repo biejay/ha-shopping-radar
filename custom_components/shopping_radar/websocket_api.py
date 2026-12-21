@@ -809,14 +809,15 @@ async def ws_ai_suggest_merges(
 
     snap = entry.runtime_data.coordinator.data
     try:
-        suggestions = await async_suggest_ai_merges(
+        result = await async_suggest_ai_merges(
             hass,
             ai_entity_id=chosen_ai,
             forecasts=list(snap.forecasts),
             language=hass.config.language or "de",
         )
     except Exception as err:  # noqa: BLE001
-        connection.send_error(msg["id"], "ai_error", str(err))
+        # Some errors (e.g. timeouts) carry no message: name the error type then.
+        connection.send_error(msg["id"], "ai_error", str(err) or type(err).__name__)
         return
 
     checked = [f for f in snap.forecasts if not f.ignored]
@@ -832,6 +833,11 @@ async def ws_ai_suggest_merges(
     ]
     connection.send_result(
         msg["id"],
-        {"suggestions": suggestions, "checked": len(checked), "auto_merged": auto_merged},
+        {
+            **result.as_dict(),
+            "checked": len(checked),
+            "auto_merged": auto_merged,
+            "ai_entity_id": chosen_ai,
+        },
     )
 

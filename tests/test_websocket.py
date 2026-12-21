@@ -363,5 +363,13 @@ async def test_websocket_settings_source_tag_roundtrip_and_local_ai_suggestions(
     assert len(sugs) == 1
     assert sugs[0]["source_key"] == "spüli"
     assert sugs[0]["target_key"] == "spülmittel"
+    # The hallucinated product is reported, not silently dropped
+    assert ai_res["result"]["status"] == "ok"
+    assert ai_res["result"]["proposed"] == 2
+    assert ai_res["result"]["discarded"] == [
+        {"source": "gibts_nicht", "target": "spülmittel", "why": "unknown"}
+    ]
+    assert ai_res["result"]["ai_entity_id"] == "ai_task.ollama_lokal"
+    assert ai_res["result"]["sent"] == ai_res["result"]["checked"]
 
     await client.close()
