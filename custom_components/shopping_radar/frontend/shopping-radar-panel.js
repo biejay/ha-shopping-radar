@@ -247,6 +247,13 @@ const PANEL_STYLES = `
     flex-direction: column;
     gap: 10px;
   }
+  .item-row.selectable {
+    cursor: pointer;
+  }
+  .item-row.selected {
+    border-color: var(--primary-color, #03a9f4);
+    background: rgba(3, 169, 244, 0.07);
+  }
   .item-row {
     display: flex;
     align-items: center;
@@ -813,6 +820,8 @@ const I18N = {
     title: "Shopping Radar",
     demoTag: "Demo",
     demoBtnOpen: "✨ Demo-Ansicht",
+    demoCardTitle: "Demo-Ansicht",
+    demoCardDesc: "Zeigt das Panel mit Beispieldaten, ohne deine echten Daten anzufassen.",
     demoBtnExit: "✕ Demo beenden",
     demoBtnReset: "↺ Zurücksetzen",
     demoCtaEmpty: "✨ Vorschau mit Beispieldaten ansehen",
@@ -1126,6 +1135,9 @@ const I18N = {
       "Die KI hat keine doppelten oder zusammenfassbaren Artikel gefunden – deine Produktliste sieht bereits sauber aus!",
     aiMergeArrow: (src, dst) => `„${src}“ → in „${dst}“ zusammenführen`,
     aiSuggestedName: (name) => `Vorgeschlagener Name: ${name}`,
+    aiMergeTogether: "Diese beiden Produkte zu einem zusammenführen:",
+    aiMergeResultLabel: "→ Ergebnis – Name des zusammengeführten Produkts:",
+    aiMergeResultHint: "Vorgeschlagen von der KI – du kannst ihn beliebig ändern.",
     aiDismissBtn: "Ausblenden",
     toastAiMerged: "Artikel per KI-Vorschlag zusammengeführt.",
     modalClose: "Schließen",
@@ -1154,6 +1166,8 @@ const I18N = {
     title: "Shopping Radar",
     demoTag: "Demo",
     demoBtnOpen: "✨ Demo preview",
+    demoCardTitle: "Demo preview",
+    demoCardDesc: "Shows the panel with sample data without touching your real data.",
     demoBtnExit: "✕ Exit demo",
     demoBtnReset: "↺ Reset",
     demoCtaEmpty: "✨ Preview with sample data",
@@ -1464,6 +1478,9 @@ const I18N = {
       "The AI found no duplicate or synonymous items—your product list already looks clean!",
     aiMergeArrow: (src, dst) => `Merge “${src}” → into “${dst}”`,
     aiSuggestedName: (name) => `Suggested name: ${name}`,
+    aiMergeTogether: "Merge these two products into one:",
+    aiMergeResultLabel: "→ Result – name of the merged product:",
+    aiMergeResultHint: "Suggested by the AI – feel free to change it.",
     aiDismissBtn: "Dismiss",
     toastAiMerged: "Merged items using AI suggestion.",
     modalClose: "Close",
@@ -2628,9 +2645,26 @@ class ShoppingRadarPanel extends HTMLElement {
           })
         : null;
 
+    // Once something is ticked, a click anywhere on the row (not on a button) toggles it.
+    const selectionActive = Boolean(chk) && this._selectedKeys.size > 0;
+    const toggleSelected = () => {
+      if (this._selectedKeys.has(fc.item_key)) this._selectedKeys.delete(fc.item_key);
+      else this._selectedKeys.add(fc.item_key);
+      this._render();
+    };
+
     return h(
       "div",
-      { className: "item-row" },
+      {
+        className: `item-row${selectionActive ? " selectable" : ""}${
+          chk && this._selectedKeys.has(fc.item_key) ? " selected" : ""
+        }`,
+        onClick: (ev) => {
+          if (!selectionActive) return;
+          if (ev.target.closest("button, input, select, a")) return;
+          toggleSelected();
+        },
+      },
       h(
         "div",
         { className: "item-left" },
@@ -2647,6 +2681,10 @@ class ShoppingRadarPanel extends HTMLElement {
                 className: "item-name-btn",
                 type: "button",
                 onClick: () => {
+                  if (selectionActive) {
+                    toggleSelected();
+                    return;
+                  }
                   this._detailItemKey = fc.item_key;
                   this._render();
                 },
@@ -3423,14 +3461,15 @@ class ShoppingRadarPanel extends HTMLElement {
     );
   }
 
-  async _applyAiMergeSuggestion(sug) {
+  async _applyAiMergeSuggestion(sug, chosenName) {
+    const finalName = (chosenName || "").trim() || sug.suggested_name || "";
     const t = this._t();
     if (this._demoMode) {
       const lst = this._currentDemoList();
       const target = lst?.forecasts.find((x) => x.item_key === sug.target_key);
       if (lst && target) {
         target.merged_aliases = [...(target.merged_aliases || []), sug.source_key];
-        if (sug.suggested_name) target.display_name = sug.suggested_name;
+        if (finalName) target.display_name = finalName;
         lst.forecasts = lst.forecasts.filter((x) => x.item_key !== sug.source_key);
       }
       this._aiSuggestions = (this._aiSuggestions || []).filter(
@@ -3448,12 +3487,12 @@ class ShoppingRadarPanel extends HTMLElement {
         source_key: sug.source_key,
         target_key: sug.target_key,
       });
-      if (sug.suggested_name && sug.suggested_name !== sug.target_name) {
+      if (finalName && finalName !== sug.target_name) {
         await this._hass.callWS({
           type: "shopping_radar/update_item",
           entry_id: this._selectedEntryId,
           item_key: sug.target_key,
-          custom_display_name: sug.suggested_name,
+          custom_display_name: finalName,
         });
       }
       this._aiSuggestions = (this._aiSuggestions || []).filter(
@@ -3687,25 +3726,30 @@ class ShoppingRadarPanel extends HTMLElement {
         ? h(
             "div",
             null,
-            this._aiSuggestions.map((sug) =>
-              h(
+            this._aiSuggestions.map((sug) => {
+              const nameInput = this._draftField(
+                "input",
+                `aisug-${sug.source_key}|${sug.target_key}`,
+                sug.suggested_name || sug.target_name,
+                { className: "text-input", type: "text", style: { width: "100%", maxWidth: "320px" } }
+              );
+              return h(
                 "div",
                 { className: "ai-sug-card" },
                 h(
                   "div",
                   { className: "setting-info" },
+                  h("div", { className: "setting-desc" }, t.aiMergeTogether),
                   h(
                     "div",
-                    { className: "setting-title" },
-                    t.aiMergeArrow(sug.source_name, sug.target_name)
+                    { className: "chip-list", style: { alignItems: "center", margin: "4px 0" } },
+                    h("span", { className: "chip" }, sug.source_name),
+                    h("span", { className: "setting-desc" }, "+"),
+                    h("span", { className: "chip" }, sug.target_name)
                   ),
-                  sug.suggested_name
-                    ? h(
-                        "div",
-                        { className: "setting-desc" },
-                        t.aiSuggestedName(sug.suggested_name)
-                      )
-                    : null,
+                  h("div", { className: "setting-title" }, t.aiMergeResultLabel),
+                  nameInput,
+                  h("div", { className: "setting-desc" }, t.aiMergeResultHint),
                   sug.reason
                     ? h("div", { className: "setting-desc" }, sug.reason)
                     : null
@@ -3719,7 +3763,7 @@ class ShoppingRadarPanel extends HTMLElement {
                       className: "btn btn-primary",
                       type: "button",
                       disabled: !isAdmin,
-                      onClick: () => this._applyAiMergeSuggestion(sug),
+                      onClick: () => this._applyAiMergeSuggestion(sug, nameInput.value),
                     },
                     t.mergeBtn
                   ),
@@ -3752,8 +3796,8 @@ class ShoppingRadarPanel extends HTMLElement {
                     t.aiDismissBtn
                   )
                 )
-              )
-            )
+              );
+            })
           )
         : null,
       Array.isArray(this._aiSuggestions) ? this._renderAiDiscarded(t) : null,
@@ -3919,7 +3963,21 @@ class ShoppingRadarPanel extends HTMLElement {
       )
     );
 
-    return h("section", null, optionsCard, aiCard, csvCard, backupCard);
+    const demoCard = this._demoMode
+      ? null
+      : h(
+          "div",
+          { className: "card-box" },
+          h("h3", null, t.demoCardTitle),
+          h("div", { className: "setting-desc", style: { marginBottom: "12px" } }, t.demoCardDesc),
+          h(
+            "button",
+            { className: "btn-demo-toggle", type: "button", onClick: () => this._enterDemoMode() },
+            t.demoBtnOpen
+          )
+        );
+
+    return h("section", null, optionsCard, aiCard, csvCard, backupCard, demoCard);
   }
 
   _closeDetailModal() {
@@ -5372,7 +5430,15 @@ class ShoppingRadarPanel extends HTMLElement {
         h("h1", { className: "brand-title" }, t.title),
         this._demoMode ? h("span", { className: "demo-pill-tag" }, t.demoTag) : null
       ),
-      h("div", { className: "topbar-right" }, listSwitcher, statusBadge, demoToggleBtn)
+      h(
+        "div",
+        { className: "topbar-right" },
+        listSwitcher,
+        statusBadge,
+        // With data the demo entry lives in the settings; only demo mode (to exit)
+        // and a still-empty list keep the prominent button up here.
+        this._demoMode || !(st?.forecasts || []).length ? demoToggleBtn : null
+      )
     );
 
     if (!st || !entries.length) {

@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.5.1 (2026-12-21)
+
+### Geändert (Changed)
+- **Sortierung der Produkte wie im Einkaufsradar:** Innerhalb jeder Statusgruppe (überfällig, bald fällig, …) stehen jetzt die am häufigsten gekauften Produkte oben, bei gleicher Häufigkeit das mit dem gleichmäßigsten Kaufrhythmus (Präzision), danach erst die Fälligkeit. Bisher entschied die Fälligkeit zuerst.
+- **Demo-Ansicht in den Einstellungen:** Der Button steht nicht mehr oben auf der Startseite, sobald Daten vorhanden sind, sondern unten in den Einstellungen. Bei noch leerer Liste bleibt er wie gewohnt oben (und im Demo-Modus zum Beenden).
+- **KI-Vorschläge eindeutiger dargestellt:** Statt „A → in B zusammenführen“ steht jetzt „Diese beiden Produkte zu einem zusammenführen: [A] + [B]“ und darunter ein Eingabefeld für den Namen des Ergebnisses. Es ist mit dem KI-Vorschlag (sonst dem Namen des Ziel-Produkts) vorbelegt und lässt sich vor dem Zusammenführen frei ändern. So sieht man, dass beide Produkte unter diesem Namen weiterlaufen und nicht A in B verschwindet.
+- **Mehrfachauswahl in der Vorschlagsliste:** Sobald ein Produkt angehakt ist, wählt ein Klick irgendwo auf eine Zeile (auch auf den Namen) es aus bzw. ab, man muss nicht mehr die kleine Checkbox treffen. Ausgewählte Zeilen sind farbig umrandet. Die Knöpfe „Zur Liste“ und „Zurückstellen“ funktionieren weiter wie gewohnt; ohne Auswahl öffnet der Name wie bisher die Details.
+
 ## v0.5.0 (2026-12-21)
 
 ### Neu (Added)

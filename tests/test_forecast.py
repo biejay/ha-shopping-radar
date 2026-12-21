@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from custom_components.shopping_radar.forecast import (
     ForecastOptions,
@@ -292,3 +292,20 @@ def test_gap_filter_does_not_defeat_cold_start_protection() -> None:
     fc3 = compute_forecasts(plain, None, None, None, opts, today=today)[0]
     assert fc3.effective_purchase_days == fc3.purchase_days == 4
     assert fc3.confidence == "medium"
+
+
+def test_sorting_is_status_then_frequency_then_precision_then_due() -> None:
+    """Within a status group the most-bought item comes first, not the soonest due."""
+    opts = ForecastOptions()
+    today = date(2026, 12, 20)
+
+    def weekly(name: str, n: int, last: date) -> list[dict[str, object]]:
+        return [
+            _purchase(name, (last - timedelta(days=7 * i)).isoformat()) for i in range(n)
+        ]
+
+    # Both overdue; "Selten" is overdue longer, yet the more frequent "Oft" ranks first.
+    purchases = weekly("Selten", 4, date(2026, 12, 3)) + weekly("Oft", 10, date(2026, 12, 6))
+    results = compute_forecasts(purchases, None, None, None, opts, today=today)
+    overdue = [f.display_name for f in results if f.status == "overdue"]
+    assert overdue[:2] == ["Oft", "Selten"]

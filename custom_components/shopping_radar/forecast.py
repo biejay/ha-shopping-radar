@@ -483,8 +483,9 @@ def compute_forecasts(
     results.sort(
         key=lambda f: (
             status_order.get(f.status, 99),
+            -f.purchase_days,  # frequency: most often bought first
+            f.iqr_ratio if f.iqr_ratio is not None else 999.0,  # precision: stablest cycle first
             f.days_until_due if f.days_until_due is not None else 999999,
-            -f.purchase_days,
             f.display_name.lower(),
         )
     )
