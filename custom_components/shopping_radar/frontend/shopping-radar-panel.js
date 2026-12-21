@@ -983,8 +983,10 @@ const I18N = {
     aiCheckedNone: (n) => `Die KI hat ${n} Produkte geprüft – keine weiteren Zusammenführungen nötig.`,
     aiAutoMergedTitle: (n) => `Bereits automatisch zusammengefasst (${n})`,
     aiAutoMergedNone: "Keine Produkte mit mehreren Schreibweisen.",
-    aiRunMeta: (name, secs) =>
-      `Antwort von ${name}${secs != null ? ` nach ${String(secs).replace(".", ",")} s` : ""}`,
+    aiRunMeta: (name, secs, rounds) =>
+      rounds > 1
+        ? `Antworten von ${name} in ${rounds} Runden${secs != null ? `, zusammen ${fmtSecs(secs, true)}` : ""}`
+        : `Antwort von ${name}${secs != null ? ` nach ${fmtSecs(secs, true)}` : ""}`,
     aiTooFew: (n) =>
       `Nur ${n} Produkt${n === 1 ? "" : "e"} in der Liste – für einen Abgleich braucht es mindestens zwei. Die KI wurde nicht gefragt.`,
     aiErrorTitle: "KI-Durchlauf fehlgeschlagen – es wurde nichts zusammengeführt.",
@@ -993,8 +995,15 @@ const I18N = {
       "Die KI hat keine Liste im erwarteten Format geliefert. Starte die Prüfung noch einmal oder wähle ein anderes Modell.",
     aiEmptyTitle: "Die KI hat eine leere Antwort geliefert – es wurde nichts zusammengeführt.",
     aiAnswerStart: "Anfang der Antwort:",
-    aiPartialSent: (sent, total) =>
-      `Nur die ersten ${sent} von ${total} Produkten wurden an die KI geschickt.`,
+    aiGroupedSent: (sent, total, rounds) =>
+      `${sent} von ${total} Produkten haben einen ähnlichen Namen wie ein anderes Produkt und wurden in ${rounds} Runde${rounds === 1 ? "" : "n"} geprüft. Die übrigen ${total - sent} gingen nicht an die KI.`,
+    aiNoGroups: (total) =>
+      `Keines deiner ${total} Produkte hat einen ähnlichen Namen wie ein anderes – die KI wurde nicht gefragt.`,
+    aiRoundsUnreadable: (n, total) =>
+      `In ${n} von ${total} Runden war die KI-Antwort nicht auswertbar – deren Produkte wurden nicht geprüft.`,
+    aiStoppedTitle: "KI-Prüfung abgebrochen – es wurde nichts zusammengeführt.",
+    aiRoundsKept: (done, total, found) =>
+      `${done} von ${total} Runden waren vorher fertig.${found ? " Ihre Vorschläge stehen unten." : " Sie haben nichts zum Zusammenführen gefunden."}`,
     aiAllDiscarded: (n) =>
       n === 1
         ? "Die KI hat 1 Vorschlag gemacht, der aber nicht zu deiner Liste passt – es wurde nichts zusammengeführt."
@@ -1003,10 +1012,15 @@ const I18N = {
     aiDiscardUnknown: (src, dst) => `„${src}“ → „${dst}“: Produkt nicht in der Liste`,
     aiDiscardSame: (src, dst) => `„${src}“ → „${dst}“: ist bereits dasselbe Produkt`,
     aiDiscardInvalid: "Eintrag ohne Quell- oder Zielprodukt",
+    aiDiscardGroup: (src, dst) => `„${src}“ → „${dst}“: Namen zu verschieden, nicht miteinander verglichen`,
+    aiDiscardVariety: (src, dst) => `„${src}“ → „${dst}“: verschiedene Sorte (z. B. vegan, Fettstufe, Geschmack)`,
+    aiPreparing: "KI-Prüfung wird vorbereitet – läuft seit ",
     aiRunning: (n) => `KI prüft ${n} Produkte – läuft seit `,
+    aiRunningGrouped: (n, round, rounds) =>
+      `KI prüft ${n} Produkte mit ähnlichem Namen${rounds > 1 ? ` – Runde ${round} von ${rounds}` : ""}, läuft seit `,
     aiRunningHint:
       "Mit einem kleinen lokalen Modell dauert das einige Minuten. Du kannst die Seite verlassen – das Ergebnis erscheint hier, sobald es fertig ist.",
-    aiTimeout: (min) => `Die KI hat nicht innerhalb von ${min} Minuten geantwortet.`,
+    aiTimeout: (min) => `Die KI hat nicht innerhalb von ${min} Minute${min === 1 ? "" : "n"} geantwortet.`,
     aiFinishedAt: (when) => `Ergebnis von ${when}`,
     aiFailedAt: (when) => `Abgebrochen um ${when}`,
     connected: "Verbunden",
@@ -1307,7 +1321,10 @@ const I18N = {
     aiCheckedNone: (n) => `The AI checked ${n} products – no further merges needed.`,
     aiAutoMergedTitle: (n) => `Already combined automatically (${n})`,
     aiAutoMergedNone: "No products with several spellings.",
-    aiRunMeta: (name, secs) => `Answer from ${name}${secs != null ? ` after ${secs} s` : ""}`,
+    aiRunMeta: (name, secs, rounds) =>
+      rounds > 1
+        ? `Answers from ${name} in ${rounds} rounds${secs != null ? `, ${fmtSecs(secs, false)} in total` : ""}`
+        : `Answer from ${name}${secs != null ? ` after ${fmtSecs(secs, false)}` : ""}`,
     aiTooFew: (n) =>
       `Only ${n} product${n === 1 ? "" : "s"} in the list – a scan needs at least two. The AI was not asked.`,
     aiErrorTitle: "AI scan failed – nothing was merged.",
@@ -1316,7 +1333,15 @@ const I18N = {
       "The AI did not reply with a list in the expected format. Run the scan again or pick another model.",
     aiEmptyTitle: "The AI returned an empty answer – nothing was merged.",
     aiAnswerStart: "Start of the answer:",
-    aiPartialSent: (sent, total) => `Only the first ${sent} of ${total} products were sent to the AI.`,
+    aiGroupedSent: (sent, total, rounds) =>
+      `${sent} of ${total} products have a name similar to another product and were checked in ${rounds} round${rounds === 1 ? "" : "s"}. The other ${total - sent} were not sent to the AI.`,
+    aiNoGroups: (total) =>
+      `None of your ${total} products has a name similar to another one – the AI was not asked.`,
+    aiRoundsUnreadable: (n, total) =>
+      `In ${n} of ${total} rounds the AI answer could not be read – those products were not checked.`,
+    aiStoppedTitle: "AI scan stopped – nothing was merged.",
+    aiRoundsKept: (done, total, found) =>
+      `${done} of ${total} rounds had finished before.${found ? " Their suggestions are listed below." : " They found nothing to merge."}`,
     aiAllDiscarded: (n) =>
       n === 1
         ? "The AI made 1 suggestion, but it does not match your list – nothing was merged."
@@ -1325,10 +1350,15 @@ const I18N = {
     aiDiscardUnknown: (src, dst) => `“${src}” → “${dst}”: product not in the list`,
     aiDiscardSame: (src, dst) => `“${src}” → “${dst}”: already the same product`,
     aiDiscardInvalid: "Entry without a source or target product",
+    aiDiscardGroup: (src, dst) => `“${src}” → “${dst}”: names too different, not compared with each other`,
+    aiDiscardVariety: (src, dst) => `“${src}” → “${dst}”: different variety (e.g. vegan, fat level, flavour)`,
+    aiPreparing: "Preparing the AI scan – running for ",
     aiRunning: (n) => `AI is checking ${n} products – running for `,
+    aiRunningGrouped: (n, round, rounds) =>
+      `AI is checking ${n} products with similar names${rounds > 1 ? ` – round ${round} of ${rounds}` : ""}, running for `,
     aiRunningHint:
       "With a small local model this takes a few minutes. You can leave this page – the result shows up here once it is done.",
-    aiTimeout: (min) => `The AI did not answer within ${min} minutes.`,
+    aiTimeout: (min) => `The AI did not answer within ${min} minute${min === 1 ? "" : "s"}.`,
     aiFinishedAt: (when) => `Result from ${when}`,
     aiFailedAt: (when) => `Failed at ${when}`,
     connected: "Connected",
@@ -1468,6 +1498,15 @@ function fmtElapsed(startMs) {
   if (!Number.isFinite(startMs)) return "…";
   const secs = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+}
+
+/** Duration of an AI scan: "56,6 s" or "3:12 min". */
+function fmtSecs(secs, isDe) {
+  const n = Number(secs);
+  if (!Number.isFinite(n)) return "";
+  if (n < 60) return `${isDe ? String(n).replace(".", ",") : n} s`;
+  const whole = Math.round(n);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")} min`;
 }
 
 /** Time of day for today, otherwise day + time. */
@@ -3187,11 +3226,17 @@ class ShoppingRadarPanel extends HTMLElement {
       this._aiSuggestions = null;
       this._aiMeta = null;
     } else if (job.state === "error") {
-      this._aiSuggestions = [];
+      // A scan that stopped in a later round keeps what the finished rounds found.
+      const res = job.result || {};
+      this._aiSuggestions = Array.isArray(res.suggestions) ? res.suggestions : [];
       this._aiMeta = {
         status: "error",
         error: String(job.error || ""),
         error_code: job.error_code || null,
+        timeout_s: Number(job.timeout_s || 0) || null,
+        rounds: Number(res.rounds ?? job.rounds ?? 0),
+        rounds_done: Number(res.rounds_done || 0),
+        discarded: Array.isArray(res.discarded) ? res.discarded : [],
         ai_entity_id: String(job.ai_entity_id || ""),
         finished_at: job.finished_at || null,
         auto_merged: [],
@@ -3203,6 +3248,11 @@ class ShoppingRadarPanel extends HTMLElement {
         status: String(res.status || "ok"),
         checked: Number(job.checked || 0),
         sent: Number(res.sent ?? job.sent ?? 0),
+        answered: Number(res.answered ?? res.sent ?? 0),
+        grouped: Boolean(res.grouped),
+        rounds: Number(res.rounds || 0),
+        unreadable_rounds: Number(res.unreadable_rounds || 0),
+        unreadable_excerpt: String(res.unreadable_excerpt || ""),
         proposed: Number(res.proposed || 0),
         discarded: Array.isArray(res.discarded) ? res.discarded : [],
         answer_excerpt: String(res.answer_excerpt || ""),
@@ -3246,7 +3296,11 @@ class ShoppingRadarPanel extends HTMLElement {
           "strong",
           null,
           "⏳ ",
-          t.aiRunning(job.sent),
+          job.sent == null
+            ? t.aiPreparing
+            : job.grouped
+              ? t.aiRunningGrouped(job.sent, job.round || 1, job.rounds || 1)
+              : t.aiRunning(job.sent),
           h("span", { "data-ai-elapsed": "1" }, fmtElapsed(Date.parse(job.started_at || "")))
         ),
         h("div", null, t.aiRunningHint)
@@ -3260,32 +3314,41 @@ class ShoppingRadarPanel extends HTMLElement {
         ? null
         : h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiNoSuggestions);
     }
-    const excerpt = meta.answer_excerpt
-      ? h(
-          "div",
-          { style: { marginTop: "8px" } },
-          h("div", null, t.aiAnswerStart),
-          h("pre", { className: "ai-excerpt" }, meta.answer_excerpt)
-        )
-      : null;
+    const excerptOf = (text) =>
+      text
+        ? h(
+            "div",
+            { style: { marginTop: "8px" } },
+            h("div", null, t.aiAnswerStart),
+            h("pre", { className: "ai-excerpt" }, text)
+          )
+        : null;
+    const excerpt = excerptOf(meta.answer_excerpt);
     const discarded = meta.discarded || [];
     let box = null;
+    let roundsBox = null;
     if (meta.status === "error") {
+      const partial = meta.rounds_done > 0;
       box = h(
         "div",
         { className: "csv-msg csv-msg-err" },
-        h("strong", null, t.aiErrorTitle),
+        h("strong", null, partial ? t.aiStoppedTitle : t.aiErrorTitle),
         h(
           "div",
           { className: "ai-error-text" },
-          meta.error_code === "timeout" ? t.aiTimeout(10) : meta.error
+          meta.error_code === "timeout"
+            ? t.aiTimeout(Math.max(1, Math.round((meta.timeout_s || 300) / 60)))
+            : meta.error
         ),
+        partial ? h("div", null, t.aiRoundsKept(meta.rounds_done, meta.rounds, sugs.length)) : null,
         meta.finished_at
           ? h("div", { className: "csv-note" }, t.aiFailedAt(fmtWhen(meta.finished_at, this._isDe())))
           : null
       );
     } else if (meta.status === "too_few") {
       box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiTooFew(meta.sent));
+    } else if (meta.status === "no_groups") {
+      box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiNoGroups(meta.checked));
     } else if (meta.status === "unreadable" || meta.status === "empty") {
       box = h(
         "div",
@@ -3297,24 +3360,35 @@ class ShoppingRadarPanel extends HTMLElement {
     } else if (!sugs.length && meta.proposed > 0 && !discarded.every((d) => d.why === "same")) {
       box = h("div", { className: "csv-msg csv-msg-warn" }, h("strong", null, t.aiAllDiscarded(meta.proposed)), excerpt);
     } else if (!sugs.length) {
-      box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiCheckedNone(meta.sent));
+      box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiCheckedNone(meta.answered));
+    }
+    if (meta.status === "ok" && meta.unreadable_rounds > 0) {
+      roundsBox = h(
+        "div",
+        { className: "csv-msg csv-msg-warn", "data-ai-rounds-unreadable": String(meta.unreadable_rounds) },
+        h("strong", null, t.aiRoundsUnreadable(meta.unreadable_rounds, meta.rounds)),
+        h("div", null, t.aiUnreadableHint),
+        excerptOf(meta.unreadable_excerpt)
+      );
     }
     const agent = (aiAgents || []).find((a) => a.entity_id === meta.ai_entity_id);
     const agentName = agent?.name || meta.ai_entity_id;
+    const asked = meta.status !== "too_few" && meta.status !== "no_groups";
     return h(
       "div",
       { "data-ai-status": meta.status },
       box,
-      meta.checked > meta.sent && meta.status !== "error"
-        ? h("div", { className: "csv-note" }, t.aiPartialSent(meta.sent, meta.checked))
+      roundsBox,
+      meta.grouped && asked && meta.status !== "error"
+        ? h("div", { className: "csv-note" }, t.aiGroupedSent(meta.sent, meta.checked, meta.rounds))
         : null,
-      meta.status !== "error" && (meta.finished_at || (meta.status !== "too_few" && agentName))
+      meta.status !== "error" && (meta.finished_at || (asked && agentName))
         ? h(
             "div",
             { className: "csv-note", style: { marginTop: "6px" } },
             [
               meta.finished_at ? t.aiFinishedAt(fmtWhen(meta.finished_at, this._isDe())) : null,
-              meta.status !== "too_few" && agentName ? t.aiRunMeta(agentName, meta.duration_s) : null,
+              asked && agentName ? t.aiRunMeta(agentName, meta.duration_s, meta.rounds) : null,
             ]
               .filter(Boolean)
               .join(" · ")
@@ -3339,7 +3413,11 @@ class ShoppingRadarPanel extends HTMLElement {
             ? t.aiDiscardSame(d.source, d.target)
             : d.why === "unknown"
               ? t.aiDiscardUnknown(d.source, d.target)
-              : t.aiDiscardInvalid
+              : d.why === "group"
+                ? t.aiDiscardGroup(d.source, d.target)
+                : d.why === "variety"
+                  ? t.aiDiscardVariety(d.source, d.target)
+                  : t.aiDiscardInvalid
         )
       )
     );

@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.5.0 (2026-12-21)
+
+### Neu (Added)
+- **KI-Prüfung großer Listen in Runden.** Bisher bekam die KI höchstens die ersten 150 Produkte zu sehen, der Rest wurde nie geprüft. Jetzt sucht Shopping Radar selbst Produkte mit ähnlichen Namen, auch bei Kassenbon-Kürzeln, abgeschnittenen Namen, Tippfehlern und zusammengesetzten Wörtern („Toilettenpap.“ / „Toilettenpapier XXL“, „Soft Chunky Co“ / „Soft ChunkyCook“, „Wasser still“ / „Mineralwasser still“). Diese Gruppen gehen in Runden von höchstens 50 Produkten an die KI, die meistgekauften zuerst. Ein kleines lokales Modell bekommt so kurze, übersichtliche Listen. Listen bis 50 Produkte gehen wie bisher komplett an die KI.
+- Die Karte zeigt den Fortschritt („KI prüft 326 Produkte mit ähnlichem Namen – Runde 3 von 7“) und danach, wie viele Produkte geprüft wurden und wie viele keinen ähnlichen Namen haben.
+- **Feste Sicherungen gegen falsche Vorschläge**, unabhängig von der KI: Verschiedene Sorten werden nie vorgeschlagen (vegan / nicht vegan, laktosefrei, light, verschiedene Fettstufen, verschiedene Artikelnummern, gleicher Name mit je eigenem Merkmal wie „Cookies White“ / „Cookies Hazel“). Ebenso keine Vorschläge zwischen Produkten, deren Namen nicht miteinander verglichen wurden. Solche Vorschläge stehen mit Grund unter „verworfen“.
+- Ein von der KI vorgeschlagener Anzeigename wird nur übernommen, wenn er zum Produkt passt. Zu allgemeine Namen wie „Milch“ für „Müller Milchreis Kirsch“ oder erfundene Wörter werden ignoriert, der bisherige Name bleibt.
+
+### Geändert (Changed)
+- Zeitlimit jetzt je Runde (5 Minuten) statt 10 Minuten für die ganze Prüfung. Bricht eine spätere Runde ab, bleiben die Vorschläge der fertigen Runden erhalten.
+- Die KI antwortet je Gruppe nur noch mit den Namen, die dasselbe Produkt sind. Das Antwortformat ist für kleine Modelle deutlich zuverlässiger. Eine Antwort mit einem kaputten Eintrag wird nicht mehr ganz verworfen, die lesbaren Einträge zählen.
+
 ## v0.4.2 (2026-12-21)
 
 ### Behoben (Fixed)

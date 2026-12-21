@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final[str] = "shopping_radar"
-VERSION: Final[str] = "0.4.2"
+VERSION: Final[str] = "0.5.0"
 
 STATIC_URL_BASE: Final[str] = "/shopping_radar_static"
 PANEL_URL_PATH: Final[str] = "shopping-radar"

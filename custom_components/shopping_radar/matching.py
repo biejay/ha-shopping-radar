@@ -89,6 +89,9 @@ _LABEL_STOPWORDS: frozenset[str] = frozenset(
     }
 )
 
+# Public name for other modules (name comparison for the AI scan).
+LABEL_STOPWORDS = _LABEL_STOPWORDS
+
 # Irregular / invariant DE & EN grocery base forms (lowercase -> lemma).
 _TOKEN_LEMMA: dict[str, str] = {
     # German irregulars, umlaut plurals, and -e/-er/-chen invariants
