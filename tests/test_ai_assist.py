@@ -29,6 +29,7 @@ from custom_components.shopping_radar.ai_assist import (
     plan_ai_scan,
 )
 from custom_components.shopping_radar.const import DOMAIN
+from custom_components.shopping_radar.store import ShoppingRadarStore
 
 
 @dataclass
@@ -41,6 +42,10 @@ class _Fc:
     total_purchases: int = 3
     ignored: bool = False
     variant_notes: dict[str, list[str]] = field(default_factory=dict)
+
+    @property
+    def auto_variants(self) -> list[str]:
+        return self.raw_variants
 
 
 _PRODUCTS = [
@@ -244,7 +249,7 @@ async def test_conversation_answer_without_speech_is_empty(hass: HomeAssistant) 
 def _runner(hass: HomeAssistant) -> AiScanRunner:
     entry = MockConfigEntry(domain=DOMAIN, title="Wocheneinkauf")
     entry.add_to_hass(hass)
-    return AiScanRunner(hass, entry)
+    return AiScanRunner(hass, entry, ShoppingRadarStore(hass, entry.entry_id))
 
 
 async def test_runner_keeps_outcome_after_the_scan(hass: HomeAssistant) -> None:
@@ -272,6 +277,36 @@ async def test_runner_keeps_outcome_after_the_scan(hass: HomeAssistant) -> None:
     # Dismissed: hidden as well
     runner.async_dismiss("spüli", "spülmittel")
     assert runner.serialize(_PRODUCTS)["result"]["suggestions"] == []  # type: ignore[arg-type,index]
+
+
+async def test_dismissed_suggestion_stays_hidden_in_the_next_scan(hass: HomeAssistant) -> None:
+    """Turning a suggestion down is an answer: the next scan must not ask again."""
+    _register_ai(hass, '[{"source_key":"spüli","target_key":"spülmittel"}]')
+    runner = _runner(hass)
+
+    async def _scan() -> dict[str, Any]:
+        runner.async_start(
+            ai_entity_id="ai_task.ollama_lokal", forecasts=_PRODUCTS, language="de"  # type: ignore[arg-type]
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+        out = runner.serialize(_PRODUCTS)  # type: ignore[arg-type]
+        assert out is not None
+        return out["result"]
+
+    first = await _scan()
+    assert (len(first["suggestions"]), first["hidden"]) == (1, 0)
+    # named the other way round: still the same pair
+    runner.async_dismiss("spülmittel", "spüli")
+    runner.async_dismiss("spüli", "spülmittel")
+    assert runner._store.data["ai_dismissed"] == [["spülmittel", "spüli"]]
+
+    second = await _scan()
+    assert (second["suggestions"], second["hidden"]) == ([], 1)
+
+    runner.async_reset_dismissed()
+    out = runner.serialize(_PRODUCTS)  # type: ignore[arg-type]
+    assert out is not None
+    assert (len(out["result"]["suggestions"]), out["result"]["hidden"]) == (1, 0)
 
 
 async def test_runner_does_not_start_twice(hass: HomeAssistant) -> None:

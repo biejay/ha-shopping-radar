@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -28,11 +29,19 @@ from .const import (
     GAP_ABSOLUTE_DAYS,
     GAP_MEDIAN_FACTOR,
     GAP_MIN_DAYS,
+    MAX_SKIPPED_TRIPS,
     MIN_CYCLE_DAYS,
     MIN_INACTIVE_DAYS_FLOOR,
     ONE_OFF_AGING_DAYS,
     QUANTITY_STRETCH_DAMPENING,
     QUANTITY_STRETCH_MAX,
+    RECEIPT_MATCH_DAYS,
+    RECENT_DAYS,
+    SUGGEST_AHEAD_DAYS,
+    SUGGEST_ERRATIC_MIN_RECENT,
+    SUGGEST_MIN_PROGRESS,
+    SUGGEST_MIN_PURCHASE_DAYS,
+    TRIP_MIN_PRODUCTS,
     TWO_PURCHASE_MAX_INACTIVE_DAYS,
     VALID_CONFIDENCE_TIERS,
     VALID_PUSH_SCOPES,
@@ -147,11 +156,42 @@ class ItemForecast:
     on_open_list: bool = False
     open_list_match: str | None = None
     ignored_gaps: int = 0
+    receipt_days: int = 0  # purchase days known from CSV imports
+    recent_purchases: int = 0  # purchase days within RECENT_DAYS
+    skipped_trips: int = 0  # shopping trips since the due date without buying it
+    # Where the panel shows it: "suggested"; due, but "unsure" (bought too few times) or
+    # "skipped" (left out on the last trips); otherwise the status.
+    group: str = ""
+    suggestion_rank: int | None = None  # place among the suggestions, 0 = first
     # spelling -> label words ignored when matching it (e.g. "Bio Bananen" -> ["Bio"])
     variant_notes: dict[str, list[str]] = field(default_factory=dict)
+    # merged key -> how it was written when bought; empty if there is no purchase yet
+    merged_names: dict[str, list[str]] = field(default_factory=dict)
+
+    @property
+    def auto_variants(self) -> list[str]:
+        """Spellings that match by themselves, without the names the user has merged."""
+        merged = {name for names in self.merged_names.values() for name in names}
+        return [name for name in self.raw_variants if name not in merged]
+
+    @property
+    def suggested(self) -> bool:
+        """Whether it belongs on the short list of what to buy next."""
+        return self.group == "suggested"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass
+class _Records:
+    """Purchases of one product: quantity per day, from the list and from receipts."""
+
+    listed: dict[date, float] = field(default_factory=dict)
+    receipts: dict[date, float] = field(default_factory=dict)
+    names: Counter[str] = field(default_factory=Counter)
+    merged: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
+    count: int = 0
 
 
 def split_long_gaps(deltas: list[float]) -> tuple[list[float], int]:
@@ -175,6 +215,67 @@ def split_long_gaps(deltas: list[float]) -> tuple[list[float], int]:
                 continue
         kept.append(delta)
     return kept, len(deltas) - len(kept)
+
+
+def merge_list_and_receipts(
+    list_days: dict[date, float], receipt_days: dict[date, float]
+) -> tuple[dict[date, float], int]:
+    """
+    Combine purchases checked off on the list with those from receipts.
+
+    Both record the same purchase, often a day apart. The nearest pairs within RECEIPT_MATCH_DAYS
+    count once, on the day of the receipt and with the larger quantity.
+    Returns (quantity per purchase day, number of pairs).
+    """
+    merged = dict(receipt_days)
+    near = sorted(
+        (abs((mine - theirs).days), mine, theirs)
+        for mine in list_days
+        for theirs in receipt_days
+        if abs((mine - theirs).days) <= RECEIPT_MATCH_DAYS
+    )
+    paired: set[date] = set()
+    used: set[date] = set()
+    for _gap, mine, theirs in near:
+        if mine in paired or theirs in used:
+            continue
+        paired.add(mine)
+        used.add(theirs)
+        merged[theirs] = max(merged[theirs], list_days[mine])
+    for day, qty in list_days.items():
+        if day not in paired:
+            merged[day] = merged.get(day, 0.0) + qty
+    return merged, len(paired)
+
+
+def _group(fc: ItemForecast) -> str:
+    """Decide whether a product is suggested, and why not if it is due (see ItemForecast.group)."""
+    due = fc.status in ("overdue", "due_soon")
+    if fc.effective_purchase_days < SUGGEST_MIN_PURCHASE_DAYS:
+        return "unsure" if due else fc.status
+    if fc.skipped_trips >= MAX_SKIPPED_TRIPS:
+        return "skipped" if due else fc.status
+    soon = (
+        (
+            fc.status == "ok"
+            or (fc.status == "erratic" and fc.recent_purchases >= SUGGEST_ERRATIC_MIN_RECENT)
+        )
+        and bool(fc.effective_cycle)
+        and fc.days_until_due is not None
+        and fc.days_until_due <= SUGGEST_AHEAD_DAYS
+        and fc.days_since_last >= SUGGEST_MIN_PROGRESS * (fc.effective_cycle or 0)
+    )
+    return "suggested" if due or soon else fc.status
+
+
+def _by_frequency(fc: ItemForecast) -> tuple[Any, ...]:
+    """Frequency: most often bought first; precision: stablest cycle first; then the due date."""
+    return (
+        -fc.purchase_days,
+        fc.iqr_ratio if fc.iqr_ratio is not None else 999.0,
+        fc.days_until_due if fc.days_until_due is not None else 999999,
+        fc.display_name.lower(),
+    )
 
 
 def compute_cooldown_days(effective_cycle: float | None) -> int:
@@ -236,7 +337,7 @@ def compute_forecasts(
         if src != resolved_dst:
             reverse_aliases[resolved_dst].append(src)
 
-    grouped_records: dict[str, list[tuple[date, float, str]]] = defaultdict(list)
+    records: dict[str, _Records] = defaultdict(_Records)
 
     for rec in purchases:
         if rec.get("status", "active") != "active":
@@ -264,11 +365,31 @@ def compute_forecasts(
         else:
             qty = parsed.quantity
 
-        grouped_records[canon].append((d, qty, parsed.clean_display))
+        rec_of_item = records[canon]
+        rec_of_item.count += 1
+        by_day = rec_of_item.receipts if rec.get("source") == "csv" else rec_of_item.listed
+        by_day[d] = by_day.get(d, 0.0) + qty
+        if name := parsed.clean_display:
+            rec_of_item.names[name] += 1
+            if parsed.canonical_key != canon:
+                merged_as = rec_of_item.merged[parsed.canonical_key]
+                if name not in merged_as:
+                    merged_as.append(name)
+
+    qty_by_item: dict[str, dict[date, float]] = {}
+    products_per_day: Counter[date] = Counter()
+    for item_key, rec_of_item in records.items():
+        qty_by_day, pairs = merge_list_and_receipts(rec_of_item.listed, rec_of_item.receipts)
+        rec_of_item.count -= pairs
+        qty_by_item[item_key] = qty_by_day
+        products_per_day.update(qty_by_day.keys())
+    # Today does not count yet: the shopping may still be going on.
+    trips = sorted(d for d, n in products_per_day.items() if n >= TRIP_MIN_PRODUCTS and d < today)
+    recent_from = today - timedelta(days=RECENT_DAYS)
 
     results: list[ItemForecast] = []
 
-    for item_key, entries in grouped_records.items():
+    for item_key, rec_of_item in records.items():
         setting = settings_map.get(item_key, {})
         ignored = bool(setting.get("ignored", False))
 
@@ -284,21 +405,15 @@ def compute_forecasts(
             except ValueError:
                 snoozed_until = None
 
-        # Aggregate same-day purchases into one purchase day with summed quantity
-        qty_by_day: dict[date, float] = defaultdict(float)
-        display_counts: Counter[str] = Counter()
-        for d, q, clean_disp in entries:
-            qty_by_day[d] += q
-            if clean_disp:
-                display_counts[clean_disp] += 1
-
+        # One purchase day per date, quantities of the same day summed up
+        qty_by_day = qty_by_item[item_key]
         unique_dates = sorted(qty_by_day.keys())
         purchase_days = len(unique_dates)
         first_date = unique_dates[0]
         last_date = unique_dates[-1]
         days_since_last = max(0, (today - last_date).days)
 
-        raw_variants = [disp for disp, _ in display_counts.most_common()]
+        raw_variants = [disp for disp, _ in rec_of_item.names.most_common()]
         custom_name = str(setting.get("custom_display_name") or "").strip()
         display_name = custom_name or (raw_variants[0] if raw_variants else item_key.title())
 
@@ -318,6 +433,7 @@ def compute_forecasts(
         next_due_str: str | None = None
         days_until_due: int | None = None
         due_today = False
+        skipped_trips = 0
 
         ignored_gaps = 0
         used_deltas: list[float] = []
@@ -377,6 +493,7 @@ def compute_forecasts(
             next_due_str = next_due_date.isoformat()
             days_until_due = (next_due_date - today).days
             due_today = days_until_due == 0
+            skipped_trips = len(trips) - bisect_left(trips, next_due_date)
             cycle_progress_pct = round_half_up((days_since_last / effective_cycle) * 100.0)
             due_soon_window_days = min(
                 options.max_due_soon_days,
@@ -441,7 +558,7 @@ def compute_forecasts(
                 snoozed_until=snoozed_until,
                 purchase_days=purchase_days,
                 effective_purchase_days=effective_days,
-                total_purchases=len(entries),
+                total_purchases=rec_of_item.count,
                 purchase_dates=[d.isoformat() for d in unique_dates],
                 first_purchase=first_date.isoformat(),
                 last_purchase=last_date.isoformat(),
@@ -463,11 +580,25 @@ def compute_forecasts(
                 cooldown_days=cooldown_days,
                 in_cooldown=in_cooldown,
                 ignored_gaps=ignored_gaps,
+                receipt_days=len(rec_of_item.receipts),
+                recent_purchases=sum(d >= recent_from for d in unique_dates),
+                skipped_trips=skipped_trips,
                 variant_notes={
                     v: words for v in raw_variants if (words := ignored_label_words(v))
                 },
+                merged_names={
+                    key: rec_of_item.merged.get(key, [])
+                    for key in sorted(reverse_aliases.get(item_key, []))
+                },
             )
         )
+
+    for fc in results:
+        fc.group = _group(fc)
+    suggestions = [fc for fc in results if fc.suggested]
+    suggestions.sort(key=lambda fc: (-fc.recent_purchases, _by_frequency(fc)))
+    for rank, fc in enumerate(suggestions):
+        fc.suggestion_rank = rank
 
     status_order = {
         "overdue": 0,
@@ -480,13 +611,5 @@ def compute_forecasts(
         "one_off": 7,
         "ignored": 8,
     }
-    results.sort(
-        key=lambda f: (
-            status_order.get(f.status, 99),
-            -f.purchase_days,  # frequency: most often bought first
-            f.iqr_ratio if f.iqr_ratio is not None else 999.0,  # precision: stablest cycle first
-            f.days_until_due if f.days_until_due is not None else 999999,
-            f.display_name.lower(),
-        )
-    )
+    results.sort(key=lambda f: (status_order.get(f.status, 99), _by_frequency(f)))
     return results

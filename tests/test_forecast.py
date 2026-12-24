@@ -9,6 +9,7 @@ from custom_components.shopping_radar.forecast import (
     compute_forecasts,
     round_half_up,
 )
+from custom_components.shopping_radar.matching import normalize_and_extract
 
 
 def _purchase(summary: str, datum: str, qty: float = 1.0) -> dict[str, object]:
@@ -309,3 +310,171 @@ def test_sorting_is_status_then_frequency_then_precision_then_due() -> None:
     results = compute_forecasts(purchases, None, None, None, opts, today=today)
     overdue = [f.display_name for f in results if f.status == "overdue"]
     assert overdue[:2] == ["Oft", "Selten"]
+
+
+# --------------------------------------------------------------------------------------
+# The same purchase on the list and on a receipt
+# --------------------------------------------------------------------------------------
+
+
+def _every(
+    name: str, days: int, count: int, last: date, source: str = "auto", qty: float = 1.0
+) -> list[dict[str, object]]:
+    """``count`` purchases, one every ``days`` days, the newest one on ``last``."""
+    return [
+        {**_purchase(name, (last - timedelta(days=days * i)).isoformat(), qty), "source": source}
+        for i in range(count)
+    ]
+
+
+def test_receipt_and_list_record_one_purchase_once() -> None:
+    """Checked off a day after the receipt: one purchase, on the day of the receipt."""
+    today = date(2026, 12, 20)
+    receipts = _every("Butter", 14, 4, date(2026, 12, 10), "csv")
+    listed = _every("Butter", 14, 3, date(2026, 12, 11), "auto", qty=2.0)
+    only = compute_forecasts(receipts, None, None, None, ForecastOptions(), today=today)[0]
+    both = compute_forecasts(receipts + listed, None, None, None, ForecastOptions(), today=today)[0]
+
+    assert both.purchase_dates == only.purchase_dates
+    assert both.cycle_median == 14.0
+    assert both.total_purchases == 4
+    assert both.last_qty == 2.0  # the larger quantity counts, not the sum
+    assert both.receipt_days == 4
+
+
+def test_purchases_near_a_receipt_are_paired_one_to_one() -> None:
+    """A second purchase next to a receipt stays a purchase of its own."""
+    opts = ForecastOptions()
+    today = date(2026, 12, 20)
+    receipts = _every("Brot", 7, 1, date(2026, 12, 10), "csv")
+    listed = [
+        *_every("Brot", 7, 1, date(2026, 12, 10)),  # the receipt
+        *_every("Brot", 7, 1, date(2026, 12, 12)),  # bought again two days later
+        *_every("Brot", 7, 1, date(2026, 12, 15)),  # too far away for the receipt
+    ]
+    fc = compute_forecasts(receipts + listed, None, None, None, opts, today=today)[0]
+    assert fc.purchase_dates == ["2026-12-10", "2026-12-12", "2026-12-15"]
+    assert fc.total_purchases == 3
+
+
+# --------------------------------------------------------------------------------------
+# The short list of suggestions
+# --------------------------------------------------------------------------------------
+
+
+def _suggested(purchases: list[dict[str, object]], today: date, **settings: object) -> list[str]:
+    found = [
+        f
+        for f in compute_forecasts(
+            purchases, None, settings, None, ForecastOptions(), today=today  # type: ignore[arg-type]
+        )
+        if f.suggested
+    ]
+    found.sort(key=lambda f: f.suggestion_rank or 0)
+    assert [f.suggestion_rank for f in found] == list(range(len(found)))
+    return [f.display_name for f in found]
+
+
+def test_suggestions_put_what_was_bought_often_lately_first() -> None:
+    """Neither the status nor purchases of last year decide the order."""
+    today = date(2026, 12, 20)
+    purchases = [
+        # Bought weekly a year ago, now rarely (overdue)
+        *_every("Müsli", 7, 20, date(2025, 11, 20)),
+        *_every("Müsli", 30, 3, date(2026, 11, 18)),
+        # Bought weekly these months, due tomorrow
+        *_every("Brot", 7, 10, date(2026, 12, 14)),
+    ]
+    status = {
+        f.display_name: f.status
+        for f in compute_forecasts(purchases, None, None, None, ForecastOptions(), today=today)
+    }
+    assert status["Brot"] == "due_soon"
+    assert _suggested(purchases, today)[0] == "Brot"
+
+
+def test_two_purchases_are_not_enough_for_a_suggestion() -> None:
+    today = date(2026, 12, 20)
+    twice = _every("Honig", 20, 2, date(2026, 11, 30))
+    fc = compute_forecasts(twice, None, None, None, ForecastOptions(), today=today)[0]
+    assert (fc.status, fc.group) == ("due_soon", "unsure")
+    assert _suggested(twice, today) == []
+    assert _suggested(_every("Honig", 20, 3, date(2026, 11, 30)), today) == ["Honig"]
+
+
+def test_product_left_out_on_four_shopping_trips_is_no_longer_suggested() -> None:
+    """Due, but not bought four times in a row: it is not needed at the moment."""
+    basket = ("Brot", "Käse", "Eier", "Reis", "Apfel")
+    honey = _every("Honig", 21, 4, date(2026, 11, 1))  # due on 22 November
+
+    def trips(count: int) -> list[dict[str, object]]:
+        last = date(2026, 11, 22) + timedelta(days=3 * (count - 1))
+        return [rec for name in basket for rec in _every(name, 3, count, last)]
+
+    today = date(2026, 12, 4)
+    for count, expected in ((3, True), (4, False)):
+        found = compute_forecasts(
+            honey + trips(count), None, None, None, ForecastOptions(), today=today
+        )
+        fc = next(f for f in found if f.display_name == "Honig")
+        assert (fc.status, fc.skipped_trips, fc.suggested) == ("overdue", count, expected)
+        assert fc.group == ("suggested" if expected else "skipped")
+
+    # A few things picked up in between are not a shopping trip, and today is not over yet.
+    small = [rec for name in basket[:4] for rec in _every(name, 3, 4, date(2026, 12, 1))]
+    now = [rec for name in basket for rec in _every(name, 3, 1, today)]
+    found = compute_forecasts(honey + small + now, None, None, None, ForecastOptions(), today=today)
+    assert next(f for f in found if f.display_name == "Honig").skipped_trips == 0
+
+
+def test_not_yet_due_is_suggested_only_within_a_week_and_after_half_the_cycle() -> None:
+    last = date(2026, 12, 1)
+    soap = _every("Seife", 40, 4, last)  # due on 10 January
+    assert _suggested(soap, date(2026, 12, 30)) == []
+    assert _suggested(soap, date(2027, 1, 3)) == ["Seife"]
+    bread = _every("Brot", 7, 6, last)  # due on 8 December
+    assert _suggested(bread, date(2026, 12, 2)) == []
+    assert _suggested(bread, date(2026, 12, 5)) == ["Brot"]
+
+
+def test_irregular_product_is_suggested_if_bought_often_lately() -> None:
+    def purchases(first: date) -> list[dict[str, object]]:
+        return _series("Paprika", first, [2, 2, 40, 2, 30, 2, 3, 28])
+
+    recent = purchases(date(2026, 8, 25))
+    today = date(2026, 12, 20)
+    fc = compute_forecasts(recent, None, None, None, ForecastOptions(), today=today)[0]
+    assert fc.status == "erratic"
+    assert fc.suggested is True
+
+    long_ago = purchases(date(2026, 5, 1))
+    fc = compute_forecasts(long_ago, None, None, None, ForecastOptions(), today=today)[0]
+    assert fc.suggested is False
+
+
+def test_paused_and_ignored_products_are_not_suggested() -> None:
+    today = date(2026, 12, 20)
+    milk = _every("Milch", 7, 6, date(2026, 12, 10))
+    assert _suggested(milk, today) == ["Milch"]
+    assert _suggested(milk, today, milch={"snoozed_until": "2026-12-24"}) == []
+    assert _suggested(milk, today, milch={"ignored": True}) == []
+
+
+def test_merged_names_are_told_apart_from_automatic_spellings() -> None:
+    """The panel explains both differently: only what the user has merged can be separated."""
+    purchases = [
+        _purchase(name, day)
+        for name, day in (
+            ("Bananen", "2026-12-01"),
+            ("Bio Bananen", "2026-12-08"),
+            ("Kochbananen", "2026-12-10"),
+        )
+    ]
+    banana, plantain = (normalize_and_extract(n).canonical_key for n in ("Banane", "Kochbanane"))
+    aliases = {plantain: banana, "obst": banana}
+    fc = compute_forecasts(
+        purchases, aliases, None, None, ForecastOptions(), today=date(2026, 12, 20)
+    )[0]
+    assert fc.merged_names == {plantain: ["Kochbananen"], "obst": []}
+    assert sorted(fc.auto_variants) == ["Bananen", "Bio Bananen"]
+    assert fc.purchase_days == 3

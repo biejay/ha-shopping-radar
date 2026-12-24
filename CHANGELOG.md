@@ -2,6 +2,30 @@
 
 Alle nennenswerten Änderungen an **Shopping Radar** werden hier und in den offiziellen GitHub-Releases dokumentiert, damit Home Assistant (Marketplace & Update-Dialog) das Changelog direkt beim Aktualisieren anzeigt.
 
+## v0.6.0 (2026-12-24)
+
+### Neu (Added)
+- **Namen auf der Einkaufsliste zuordnen:** Auf dem Kassenbon heißt vieles anders als auf der Liste. Ähnelt ein Name auf deiner Liste einem bekannten Produkt, fragt Shopping Radar jetzt bei den Vorschlägen nach: „Neu auf deiner Liste: Butter. Ist das dasselbe wie: Hofgut Markenbutter?“ Ein Tipp genügt, dann zählen die Käufe zusammen, und das Produkt heißt wie auf deiner Liste. Es können auch mehrere Produkte dazugehören, du kannst selbst eines suchen oder „Eigenes Produkt“ wählen. Jede Antwort lässt sich zurücknehmen. Nur für Admins.
+- **Produktnamen für Automationen:** Der neue Sensor „Vorschläge“ zeigt die Anzahl und in den Attributen die Namen, das Wichtigste zuerst. Die neue Aktion `shopping_radar.get_suggestions` gibt dieselbe Liste mit Fälligkeit zurück. Damit geht zum Beispiel eine Nachricht aufs Handy, bevor du einkaufen fährst. Ein fertiges Beispiel steht in der README.
+- In den Produktdetails steht jetzt, wie oft du etwas in den letzten vier Monaten gekauft hast. Bei fälligen Produkten, die nicht vorgeschlagen werden, steht dort auch der Grund.
+- Die Suche findet umbenannte Produkte auch unter ihrem ursprünglichen Namen.
+
+### Geändert (Changed)
+- **Kürzere Vorschlagsliste mit dem Wichtigsten oben:** Zuerst kommt, was du in den letzten vier Monaten am häufigsten gekauft hast, egal ob schon überfällig oder erst bald fällig. Neu dabei ist, was spätestens in einer Woche fällig wird. Erst zweimal gekaufte Produkte stehen darunter aufklappbar unter „Noch unsicher“. Was seit der Fälligkeit bei vier Einkäufen nicht mitgenommen wurde, steht unter „Länger ausgelassen“, bis du es wieder kaufst.
+- **Zähler, Dashboard-Karte und automatisches Hinzufügen richten sich nach dieser kürzeren Liste.** Die Sensoren für überfällige und bald fällige Artikel zeigen deshalb kleinere Zahlen als bisher. Falls eine Automation auf eine bestimmte Zahl wartet, bitte anpassen.
+- **Bessere Handy-Ansicht:** Die vier Zähler stehen klein nebeneinander, Vorschläge brauchen nur noch zwei Zeilen. So passen viel mehr davon auf den ersten Bildschirm.
+- **Ausgeblendete KI-Vorschläge bleiben ausgeblendet**, auch bei der nächsten Prüfung und nach einem Neustart. Die Karte zeigt, wie viele es sind, und holt sie auf Wunsch zurück.
+
+### Behoben (Fixed)
+- **Umbenannte Produkte werden auf der Liste erkannt.** Hieß ein Produkt bei dir „Milch“, erkannte Shopping Radar den Eintrag „Milch“ auf der Einkaufsliste nicht und legte beim Abhaken ein neues Produkt an. Jetzt gehört der Name zum Produkt. Bereits vergebene Namen werden beim ersten Start einmalig übernommen. Tragen zwei Produkte denselben Namen, fragt das Panel, ob sie zusammengehören.
+- **Käufe zählen nicht mehr doppelt**, wenn du etwas auf der Liste abhakst und später den Kassenbon dazu importierst. Liegen beide höchstens zwei Tage auseinander, gilt das als ein Kauf.
+- **Keine Abfrage-Schleife mehr:** Manche Listen melden nach jeder Abfrage ihren Zustand neu. Dort konnte ein einziges Abhaken Tausende Abfragen auslösen und Home Assistant so lange anhalten. Listen aus Google Keep, Bring!, Todoist, Google Tasks und die eigenen Listen von Home Assistant waren nicht betroffen.
+- „In 0 Tagen fällig“ stand bei manchen Produkten, bei denen „Erste Tendenz“ stehen müsste.
+- Die Status „erratic“, „inactive“ und „one_off“ waren im Panel nicht übersetzt.
+- Selbst zusammengeführte Namen galten in den Details als „automatisch zusammengefasst“.
+- Die Produktdetails springen nach dem Speichern nicht mehr nach oben. Was ein neuer Name bewirkt, steht direkt unter dem Feld.
+- Der Abgleich mit der Einkaufsliste braucht bei vielen Produkten deutlich weniger Rechenzeit.
+
 ## v0.5.1 (2026-12-21)
 
 ### Geändert (Changed)

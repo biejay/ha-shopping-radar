@@ -38,12 +38,18 @@ _COMPACT_PREFIX_SCORE = 0.85
 _MAX_BLOCK = 150
 
 
-def name_tokens(text: str) -> list[str]:
-    """Lower-case words of a product name, umlauts written out, numbers and short words left out."""
+def fold_name(text: str) -> str:
+    """Lower-case name with umlauts written out and run-together words separated."""
     spaced = _RE_CAMEL.sub(" ", unicodedata.normalize("NFC", text or ""))
     folded = unicodedata.normalize("NFKD", spaced.casefold().translate(_FOLD))
-    plain = "".join(c for c in folded if not unicodedata.combining(c))
-    return [w for w in _RE_SPLIT.split(plain) if len(w) >= _MIN_TOKEN and not w.isdigit()]
+    return "".join(c for c in folded if not unicodedata.combining(c))
+
+
+def name_tokens(text: str) -> list[str]:
+    """Lower-case words of a product name, umlauts written out, numbers and short words left out."""
+    return [
+        w for w in _RE_SPLIT.split(fold_name(text)) if len(w) >= _MIN_TOKEN and not w.isdigit()
+    ]
 
 
 def _token_credit(a: str, b: str) -> int:
@@ -173,7 +179,8 @@ _RE_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
 _RE_ARTICLE_NO = re.compile(r"\d{5,}")
 
 
-def _variety(labels: Sequence[str]) -> tuple[frozenset[str], frozenset[str]]:
+def variety_marks(labels: Sequence[str]) -> tuple[frozenset[str], frozenset[str]]:
+    """Variety words (vegan, light, ...) and numbers (fat level, article number) of a product."""
     markers: set[str] = set()
     percents: set[str] = set()
     for label in labels:
@@ -212,8 +219,8 @@ def different_variety(first: Sequence[str], second: Sequence[str]) -> bool:
     different flavour ("Farmer Cookies White" / "Farmer Cookies Hazel"). A mark
     on one side only decides nothing ("H-Milch" and "H-Milch 3,5%").
     """
-    markers_a, percents_a = _variety(first)
-    markers_b, percents_b = _variety(second)
+    markers_a, percents_a = variety_marks(first)
+    markers_b, percents_b = variety_marks(second)
     if markers_a != markers_b:
         return True
     # Percentages and article numbers: different on both sides, never the same product.

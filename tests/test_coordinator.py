@@ -432,3 +432,39 @@ async def test_refresh_does_not_chain_into_endless_refresh_loop(
             assert spy_fetch.call_count == 1
     finally:
         unsub()
+
+
+async def test_own_read_does_not_start_the_next_one(
+    hass: HomeAssistant,
+    register_todo_entity,
+) -> None:
+    """Regression v0.6.0: lists that report their state after every read must not cause a loop.
+
+    Home Assistant queues events fired while it handles another one. After a check-off, the report
+    caused by our own ``todo.get_items`` therefore arrives when that read is already over.
+    """
+    await register_todo_entity(
+        "meldet",
+        "Meldet",
+        initial_items=[
+            TodoItem(uid="m-1", summary="Salz", status=TodoItemStatus.NEEDS_ACTION),
+            TodoItem(uid="m-2", summary="Reis", status=TodoItemStatus.NEEDS_ACTION),
+        ],
+    )
+    entry = await _create_entry(hass, "todo.meldet")
+    coord = entry.runtime_data.coordinator
+    with patch.object(
+        coord,
+        "_async_fetch_todo_items_raw",
+        wraps=coord._async_fetch_todo_items_raw,
+    ) as spy_fetch:
+        await hass.services.async_call(
+            "todo",
+            "update_item",
+            {"entity_id": "todo.meldet", "item": "m-1", "status": "completed"},
+            blocking=True,
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+    # Once for the check-off, once more because the list itself reports its state afterwards.
+    assert 1 <= spy_fetch.call_count <= 2
+    assert [p["raw_summary"] for p in entry.runtime_data.store.data["purchases"]] == ["Salz"]

@@ -5,7 +5,7 @@
 
 **Shopping Radar** passively learns how often you buy your everyday groceries and household staples simply from **checking off items on your existing Home Assistant shopping / to-do list (`todo.*`)**—with zero barcode scanning and zero stock bookkeeping. Optionally, you can import old shopping lists or receipt exports from any CSV file (see below).
 
-It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfortable planning on desktop and the Home Assistant Companion App, plus an optional **compact Lovelace teaser card** (`custom:shopping-radar-card`) and lean scalar sensors for automations.
+It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfortable planning on desktop and the Home Assistant Companion App, plus an optional **compact Lovelace teaser card** (`custom:shopping-radar-card`), sensors and a response action for automations.
 
 ---
 
@@ -24,6 +24,36 @@ It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfor
 - **Long Pauses Ignored**: Very long gaps between purchases (e.g. a product not bought for a year) are excluded when learning the cycle (option *Ignore long pauses*, on by default).
 - **Visible Auto-Merging**: Spellings that are combined automatically (e.g. `Bio Bananen` → `Bananen`) are now shown in item details, after manual entry, in the history and in the AI check.
 - **AI Scan of Large Lists in Rounds**: Long lists (e.g. after a receipt import) are first reduced to groups of similar names (receipt abbreviations, cut-off names, typos, compound words), which go to the local AI in rounds of up to 50 products with live progress. Different varieties (vegan, lactose-free, fat level, flavour, article numbers) are never suggested, whatever the AI says.
+
+- **Short List of Suggestions**: What you bought most often in the last four months comes first, plus whatever is due within a week. Products bought only twice wait under *Still unsure*; what you left out on four shopping trips moves to *Left out lately* until you buy it again.
+- **Assign Names on Your List**: Receipts often use other names than your list. If a new name on the list looks like a known product, the panel asks once (*"New on your list: Butter. Is this the same as: Farmhouse Salted Butter?"*). One tap, and the purchases count together under the name you use. A purchase that is both on a receipt and checked off on the list counts once.
+
+### Suggestions in Automations
+Each list gets four sensors (suggestions, overdue items, items due soon, tracked products). The suggestions sensor also carries the product names in its `products` attribute, best first; the Recorder does not store them. The action `shopping_radar.get_suggestions` returns the same list with due dates, for example for a message before you go shopping:
+
+```yaml
+alias: Probably missing
+triggers:
+  - trigger: time
+    at: "16:00:00"
+conditions:
+  - condition: time
+    weekday: [fri]
+actions:
+  - action: shopping_radar.get_suggestions
+    data:
+      limit: 10
+    response_variable: radar
+  - condition: template
+    value_template: "{{ radar.total > 0 }}"
+  - action: notify.mobile_app_your_phone
+    data:
+      title: Probably missing
+      message: "{{ radar.names | join(', ') }}"
+      data:
+        url: /shopping-radar # iPhone: a tap opens the panel
+        clickAction: /shopping-radar # Android
+```
 
 ### Installation (Home Assistant 2026.11+ Marketplace & HACS 2026.3+)
 1. Open **Settings → Marketplace** (or **HACS** on Home Assistant 2026.3–2026.10).
@@ -49,7 +79,7 @@ It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfor
 **Shopping Radar** erweitert jede bestehende Home-Assistant-Einkaufsliste (`todo.*`) um eine intelligente, komplett wartungsfreie Kaufintervall-Prognose:
 1. **Einfach wie gewohnt einkaufen**: Wenn du auf deiner Einkaufsliste einen Artikel abhakst, erkennt Shopping Radar den Einkauf automatisch.
 2. **Statistische Fälligkeits-Prognose**: Aus den Abständen berechnet Shopping Radar ausreißer-robust (Median, IQR-Streuungsfilter, Mengenfaktor bei `2x`, Schutz für Langzyklus-Artikel wie Waschmittel oder Spülmaschinensalz), wann ein Produkt wieder gebraucht wird.
-3. **Komfortables Vollbild-Dashboard in der Seitenleiste**: Über **📡 Shopping Radar** in der linken Home-Assistant-Seitenleiste siehst du überfällige und bald fällige Vorschläge mit farbigen Zyklus-Balken, kannst mehrere Vorschläge auf einmal auf die Einkaufsliste setzen, Vorschläge per **Snooze (`+3d` / `+7d`)** pausieren (falls noch Vorrat im Schrank ist) und Schreibweisen zusammenführen.
+3. **Komfortables Vollbild-Dashboard in der Seitenleiste**: Über **📡 Shopping Radar** in der linken Home-Assistant-Seitenleiste siehst du, was als Nächstes fehlt, das Wichtigste zuerst, kannst mehrere Vorschläge auf einmal auf die Einkaufsliste setzen, Vorschläge per **Snooze (`+3d` / `+7d`)** pausieren (falls noch Vorrat im Schrank ist) und Schreibweisen zusammenführen.
 4. **Reiter „⚙️ Einstellungen“ mit Backup, Quellen-Zusatz & lokaler KI**:
    - **JSON-Export & -Import**: Alle gelernten Käufe, Aliase und Artikel-Einstellungen bequem als JSON-Backup sichern oder wiederherstellen.
    - **Zusatz „(von Shopping Radar)“**: Auf Wunsch hängt Shopping Radar beim Setzen auf die Einkaufsliste automatisch `(von Shopping Radar)` an den Artikelnamen an – und erkennt ihn beim späteren Abhaken trotzdem duplikatfrei als denselben Artikel.
@@ -59,6 +89,9 @@ It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfor
 6. **Lange Pausen ignorieren**: Sehr lange Lücken zwischen zwei Käufen (z. B. ein Jahr nicht gekauft) fließen nicht in den gelernten Zyklus ein (Option, standardmäßig an).
 7. **Automatisches Zusammenfassen sichtbar**: Schreibweisen wie `Bio Bananen` und `Bananen` werden automatisch zusammengezählt – das siehst du jetzt in den Produktdetails, nach dem manuellen Nachtragen, im Verlauf und bei der KI-Prüfung.
 
+8. **Kurze Vorschlagsliste**: Oben steht, was du in den letzten vier Monaten am häufigsten gekauft hast und was spätestens in einer Woche fällig wird. Erst zweimal gekaufte Produkte warten unter „Noch unsicher“. Was du bei vier Einkäufen ausgelassen hast, steht unter „Länger ausgelassen“, bis du es wieder kaufst.
+9. **Namen auf der Liste zuordnen**: Auf dem Kassenbon heißt vieles anders als auf der Liste. Ähnelt ein neuer Name einem bekannten Produkt, fragt das Panel einmal nach („Neu auf deiner Liste: Butter. Ist das dasselbe wie: Hofgut Markenbutter?“). Ein Tipp, und die Käufe zählen zusammen unter dem Namen, den du benutzt. Steht ein Kauf auf dem Kassenbon und ist auch auf der Liste abgehakt, zählt er nur einmal.
+
 ### Installation über den Home Assistant Marketplace
 1. Öffne in Home Assistant **Einstellungen → Marketplace** (bzw. **HACS** unter HA 2026.3–2026.10).
 2. Füge das GitHub-Repository `https://github.com/biejay/ha-shopping-radar` hinzu und lade **Shopping Radar** herunter.
@@ -67,16 +100,44 @@ It ships with a **full-screen sidebar dashboard** (`/shopping-radar`) for comfor
 5. Optional: Füge auf deinem normalen Übersichtsdashboard die mitgelieferte Karte **`Shopping Radar`** (`custom:shopping-radar-card`) über den visuellen Karten-Editor hinzu.
 
 ### Sensoren & Aktionen für Automationen
-Pro verknüpfter Einkaufsliste legt Shopping Radar drei schlanke Zähler-Sensoren an (ohne aufgeblähte Attribute in der Recorder-Datenbank):
-- `sensor.<liste>_overdue_items` – Anzahl aktuell überfällige Vorschläge (die noch nicht offen auf der Liste stehen)
-- `sensor.<liste>_due_soon_items` – Anzahl heute / bald fälliger Vorschläge
-- `sensor.<liste>_tracked_products` – Anzahl aktiv gelernter Produkte
+Pro verknüpfter Einkaufsliste legt Shopping Radar vier Sensoren an. Was schon auf der Liste steht, zählt bei den ersten drei nicht mit:
+- **Vorschläge** – Anzahl der Vorschläge; das Attribut `products` enthält die Produktnamen, das Wichtigste zuerst (landet nicht in der Recorder-Datenbank)
+- **Überfällige Artikel** – wie viele der Vorschläge überfällig sind
+- **Bald fällige Artikel** – wie viele der Vorschläge heute oder bald fällig sind
+- **Gelernte Produkte** – Anzahl aktiv gelernter Produkte
 
 Verfügbare Aktionen (Services):
+- `shopping_radar.get_suggestions` – Vorschläge mit Namen und Fälligkeit zurückgeben, zum Beispiel für eine Nachricht aufs Handy
 - `shopping_radar.add_to_list` – Einzelnes Produkt mit Duplikatschutz auf die Einkaufsliste setzen
 - `shopping_radar.push_due_items` – Alle fälligen Vorschläge (gefiltert nach Umfang und Mindest-Konfidenz) eintragen
 - `shopping_radar.snooze_item` – Produktvorschlag für `N` Tage pausieren (`0` hebt die Pause auf)
 - `shopping_radar.record_purchase` – Spontankauf manuell nachtragen
+
+Beispiel: freitags um 16 Uhr eine Nachricht mit dem, was vermutlich fehlt.
+
+```yaml
+alias: Das fehlt vermutlich
+triggers:
+  - trigger: time
+    at: "16:00:00"
+conditions:
+  - condition: time
+    weekday: [fri]
+actions:
+  - action: shopping_radar.get_suggestions
+    data:
+      limit: 10
+    response_variable: radar
+  - condition: template
+    value_template: "{{ radar.total > 0 }}"
+  - action: notify.mobile_app_dein_handy
+    data:
+      title: Das fehlt vermutlich
+      message: "{{ radar.names | join(', ') }}"
+      data:
+        url: /shopping-radar # iPhone: Antippen öffnet das Panel
+        clickAction: /shopping-radar # Android
+```
 
 > **Transparenzhinweis zur Datenbasis:** Da Shopping Radar passiv aus deiner Einkaufsliste lernt, werden spontane Einkäufe im Laden, die vorher nicht auf der Liste standen, nicht automatisch erfasst (dadurch kann der geschätzte Zyklus länger ausfallen). Über **Verlauf → Kauf manuell nachtragen** kannst du solche Käufe jederzeit mit einem Klick ergänzen.
 

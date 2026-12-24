@@ -62,6 +62,9 @@
   },
   "entity": {
     "sensor": {
+      "suggestions": {
+        "name": "Suggestions"
+      },
       "overdue_items": {
         "name": "Overdue items"
       },
@@ -74,6 +77,20 @@
     }
   },
   "services": {
+    "get_suggestions": {
+      "name": "Get suggestions",
+      "description": "Returns what to buy next, most important first. Products already on the shopping list are left out.",
+      "fields": {
+        "entry_id": {
+          "name": "Shopping Radar entry",
+          "description": "Only needed if several lists are set up."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "At most this many products."
+        }
+      }
+    },
     "add_to_list": {
       "name": "Add product to shopping list",
       "description": "Add a tracked product back onto the monitored to-do list with duplicate protection.",

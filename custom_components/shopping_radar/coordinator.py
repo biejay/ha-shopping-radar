@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import logging
+import time
 import uuid
 from collections import Counter
 from dataclasses import dataclass
@@ -53,7 +55,14 @@ from .csv_import import (
     serialize_preview,
 )
 from .forecast import ForecastOptions, ItemForecast, compute_forecasts
-from .matching import find_matching_open_item, normalize_and_extract, resolve_canonical_key
+from .matching import index_open_items, normalize_and_extract, resolve_canonical_key
+from .name_links import (
+    find_name_questions,
+    separate_alias,
+    set_custom_name,
+    set_name_link,
+    undo_name_link,
+)
 from .store import MAX_IMPORT_PURCHASES, ShoppingRadarStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,8 +70,9 @@ _LOGGER = logging.getLogger(__name__)
 
 def is_push_candidate(fc: ItemForecast, *, scope: str, min_confidence: str) -> bool:
     """Whether the daily auto-push would put this forecast on the list (ignoring the open list)."""
-    # Cold-start rule (§3.4.2): n=2 is NEVER auto-pushed
-    if fc.effective_purchase_days < 3:
+    # Only what the panel suggests: never after two purchases (cold start), and nothing
+    # that was left out on several shopping trips.
+    if not fc.suggested:
         return False
     min_rank = CONFIDENCE_RANK.get(min_confidence, CONFIDENCE_RANK["medium"])
     if CONFIDENCE_RANK.get(fc.confidence, 0) < min_rank:
@@ -81,6 +91,18 @@ def is_push_candidate(fc: ItemForecast, *, scope: str, min_confidence: str) -> b
     )
 
 
+def open_list_match(
+    fc: ItemForecast, open_index: dict[str, str], aliases: dict[str, str]
+) -> str | None:
+    """Entry on the open list that stands for this product, by its key or the name it was given."""
+    found = open_index.get(fc.item_key)
+    if found is None and fc.display_name not in fc.raw_variants:
+        # Two products may carry the same given name; the entry covers both of them.
+        named = normalize_and_extract(fc.display_name).canonical_key
+        found = open_index.get(resolve_canonical_key(named, aliases))
+    return found
+
+
 @dataclass
 class CoordinatorSnapshot:
     """Computed state exposed to sensors and WebSocket clients."""
@@ -92,12 +114,14 @@ class CoordinatorSnapshot:
     open_items_count: int
     open_items: list[dict[str, str | None]]
     forecasts: list[ItemForecast]
+    suggestions: list[ItemForecast]  # what to buy next, best first, without the open list
     overdue_count: int
     due_soon_count: int
     ok_count: int
     learning_count: int
     tracked_count: int
     show_todoist_hint: bool
+    revision: int  # of the stored data this was computed from
 
 
 def apply_snapshot_transition(
@@ -375,8 +399,10 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         self._last_open_items: list[dict[str, str | None]] = []
         self._entity_available: bool = True
         self._fetching_items: bool = False
+        self._last_read: tuple[float, float] = (0.0, 0.0)  # start and end, UNIX time
         self._refresh_again: bool = False
         self._last_published: tuple[Any, ...] | None = None
+        self._name_questions: tuple[tuple[Any, ...], list[dict[str, Any]]] | None = None
 
     def _resolve_todo_entity_id(self) -> str:
         """Resolve the current entity_id via Entity Registry UUID if available."""
@@ -473,13 +499,16 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         self._queue_todo_refresh()
 
     @callback
-    def _handle_todo_report(self, _event: Event[Any]) -> None:
+    def _handle_todo_report(self, event: Event[Any]) -> None:
         """Same-state report (cloud poll or our own todo.get_items call).
 
-        Reports arriving while our own read is in flight are self-induced (entity
+        Reports fired while our own read is in flight are self-induced (entity
         services write the polled state back) and are ignored to avoid a refresh loop.
+        Home Assistant queues events fired while it handles another one, so such a report
+        may arrive when the read is over: the time it was fired decides.
         """
-        if self._fetching_items:
+        started, ended = self._last_read
+        if self._fetching_items or started <= event.time_fired_timestamp <= ended:
             return
         self._queue_todo_refresh()
 
@@ -553,6 +582,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             return False, []
 
         self._fetching_items = True
+        started = time.time()
         try:
             resp = await self.hass.services.async_call(
                 "todo",
@@ -566,6 +596,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             return False, []
         finally:
             self._fetching_items = False
+            self._last_read = (started, time.time())
 
         if not isinstance(resp, dict):
             return False, []
@@ -631,13 +662,18 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             now_utc=now_utc,
         )
 
+        open_index = index_open_items(self._last_open_items, aliases)
         for fc in forecasts:
-            matched = find_matching_open_item(fc.item_key, self._last_open_items, aliases)
+            matched = open_list_match(fc, open_index, aliases)
             fc.on_open_list = matched is not None
             fc.open_list_match = matched
 
-        overdue_count = sum(1 for f in forecasts if f.status == "overdue" and not f.on_open_list)
-        due_soon_count = sum(1 for f in forecasts if f.status == "due_soon" and not f.on_open_list)
+        suggestions = sorted(
+            (f for f in forecasts if f.suggested and not f.on_open_list),
+            key=lambda f: f.suggestion_rank or 0,
+        )
+        overdue_count = sum(1 for f in suggestions if f.status == "overdue")
+        due_soon_count = sum(1 for f in suggestions if f.status == "due_soon")
         ok_count = sum(1 for f in forecasts if f.status == "ok")
         learning_count = sum(1 for f in forecasts if f.status == "learning")
         tracked_count = sum(1 for f in forecasts if f.status not in {"ignored", "one_off"})
@@ -657,12 +693,14 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             open_items_count=len(self._last_open_items),
             open_items=list(self._last_open_items),
             forecasts=forecasts,
+            suggestions=suggestions,
             overdue_count=overdue_count,
             due_soon_count=due_soon_count,
             ok_count=ok_count,
             learning_count=learning_count,
             tracked_count=tracked_count,
             show_todoist_hint=show_todoist_hint,
+            revision=self.store.revision,
         )
 
     async def _async_update_data(self) -> CoordinatorSnapshot:
@@ -814,12 +852,13 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         auto_push_state: dict[str, dict[str, Any]] = self.store.data.setdefault(
             "auto_push_state", {}
         )
+        open_index = index_open_items(fresh_open, aliases)
 
         for fc in forecasts:
             if not is_push_candidate(fc, scope=scope, min_confidence=min_confidence):
                 continue
 
-            if find_matching_open_item(fc.item_key, fresh_open, aliases) is not None:
+            if open_list_match(fc, open_index, aliases) is not None:
                 continue
 
             outgoing_text = self._format_outgoing_todo_item(fc.display_name)
@@ -830,6 +869,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
                 blocking=True,
             )
             fresh_open.append({"summary": outgoing_text, "description": None})
+            open_index = index_open_items(fresh_open, aliases) | {fc.item_key: outgoing_text}
             prev_push = auto_push_state.get(fc.item_key, {})
             auto_push_state[fc.item_key] = {
                 "last_pushed_at": now_utc.isoformat(),
@@ -867,6 +907,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             aliases = self.store.data.get("aliases", {})
             snapshot = self._build_snapshot_locked()
             by_key = {f.item_key: f for f in snapshot.forecasts}
+            open_index = index_open_items(fresh_open, aliases)
 
             added: list[str] = []
             skipped_existing: list[str] = []
@@ -876,7 +917,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
                 fc = by_key.get(resolved)
                 if fc is None:
                     continue
-                if find_matching_open_item(fc.item_key, fresh_open, aliases) is not None:
+                if open_list_match(fc, open_index, aliases) is not None:
                     skipped_existing.append(fc.display_name)
                     continue
 
@@ -888,6 +929,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
                     blocking=True,
                 )
                 fresh_open.append({"summary": item_text, "description": None})
+                open_index = index_open_items(fresh_open, aliases) | {fc.item_key: item_text}
                 added.append(item_text)
 
             self._last_open_items = fresh_open
@@ -1070,13 +1112,14 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             today=today,
             now_utc=now_utc,
         )
+        open_index = index_open_items(self._last_open_items, aliases)
         return {
             fc.item_key
             for fc in forecasts
             if is_push_candidate(
                 fc, scope=opts.auto_push_scope, min_confidence=opts.auto_push_min_confidence
             )
-            and find_matching_open_item(fc.item_key, self._last_open_items, aliases) is None
+            and open_list_match(fc, open_index, aliases) is None
         }
 
     async def async_csv_preview(self, req: CsvRequest) -> dict[str, Any]:
@@ -1166,7 +1209,7 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             by_key = {f.item_key: f for f in new_snapshot.forecasts}
             for key in touched:
                 fc = by_key.get(key)
-                outcome[fc.status if fc is not None else "other"] += 1
+                outcome[fc.group if fc is not None else "other"] += 1
 
         if count:
             self.async_set_updated_data(new_snapshot)
@@ -1194,7 +1237,12 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
         ignored: bool | None = None,
         custom_display_name: str | None = None,
     ) -> dict[str, Any]:
-        """Update item-specific settings (admin action)."""
+        """Update item-specific settings (admin action).
+
+        A new name counts for the product on the shopping list as well. The result says how that
+        went; "taken" names the other product that already has this name.
+        """
+        outcome: dict[str, Any] | None = None
         async with self._lock:
             aliases = self.store.data.get("aliases", {})
             canon = resolve_canonical_key(item_key.strip(), aliases)
@@ -1205,13 +1253,102 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
             if ignored is not None:
                 cur["ignored"] = bool(ignored)
             if custom_display_name is not None:
-                cur["custom_display_name"] = custom_display_name.strip()[:250] or None
+                result = set_custom_name(self.store.data, canon, custom_display_name)
+                outcome = {"status": result.status, "other": None}
+            self.store.async_schedule_save()
+            new_snapshot = self._build_snapshot_locked()
+            if outcome is not None and result.status == "taken":
+                other = next(
+                    (f for f in new_snapshot.forecasts if f.item_key == result.other), None
+                )
+                if other is None:  # a name without purchases that leads to another product
+                    outcome["status"] = "same"
+                else:
+                    outcome["other"] = {
+                        "item_key": other.item_key,
+                        "name": other.display_name,
+                        "purchase_days": other.purchase_days,
+                    }
+
+        self.async_set_updated_data(new_snapshot)
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
+        return {**cur, "name_result": outcome}
+
+    def name_questions(self) -> list[dict[str, Any]]:
+        """Names on the list that may stand for a known product (see name_links.py).
+
+        Only the panel needs them, so they are worked out on request and kept until something
+        changes.
+        """
+        snap = self.data
+        today = dt_util.now().date()
+        basis = (
+            snap.revision,
+            tuple((it["summary"], it["description"]) for it in snap.open_items),
+            today,
+        )
+        if self._name_questions is None or self._name_questions[0] != basis:
+            data = self.store.data
+            questions = find_name_questions(
+                forecasts=snap.forecasts,
+                open_items=snap.open_items,
+                purchases=data.get("purchases", []),
+                aliases=data.get("aliases", {}),
+                item_settings=data.get("item_settings", {}),
+                name_links=data.get("name_links", {}),
+                today=today,
+            )
+            self._name_questions = (basis, questions)
+        return self._name_questions[1]
+
+    async def async_set_name_link(
+        self, name_key: str, item_keys: list[str], *, own: bool = False
+    ) -> str | None:
+        """Answer the question which products a name on the list stands for (admin action).
+
+        No products and not ``own``: the answer is taken back and the question returns.
+        """
+        async with self._lock:
+            data = self.store.data
+            question = next((q for q in self.name_questions() if q["key"] == name_key), None)
+            previous = data.get("name_links", {}).get(name_key)
+            if question is None and previous is None:
+                raise ValueError("This name is not waiting for an answer.")
+            name = question["name"] if question else previous["name"]
+            before = copy.deepcopy(
+                {k: data.get(k, {}) for k in ("aliases", "item_settings", "name_links")}
+            )
+            # Without the earlier answer the products stand on their own again.
+            undo_name_link(data, name_key)
+            target = None
+            if item_keys or own:
+                by_key = {f.item_key: f for f in self._build_snapshot_locked().forecasts}
+                products = [
+                    by_key[key]
+                    for key in dict.fromkeys(
+                        resolve_canonical_key(k.strip(), data["aliases"]) for k in item_keys
+                    )
+                    if key in by_key and key != name_key
+                ]
+                if not products and not own:
+                    data.update(before)  # the earlier answer stays
+                    raise ValueError("Unknown product.")
+                products.sort(key=lambda f: -f.purchase_days)
+                target = set_name_link(
+                    data,
+                    name_key,
+                    name,
+                    [f.item_key for f in products],
+                    own=own,
+                    shown_name=products[0].display_name if products else None,
+                    now=dt_util.utcnow().isoformat(),
+                )
             self.store.async_schedule_save()
             new_snapshot = self._build_snapshot_locked()
 
         self.async_set_updated_data(new_snapshot)
         async_dispatcher_send(self.hass, SIGNAL_UPDATED, self.entry.entry_id)
-        return dict(cur)
+        return target
 
     async def async_merge_items(self, source_key: str, target_key: str) -> None:
         """Merge source_key into target_key via alias map (admin action)."""
@@ -1235,8 +1372,9 @@ class ShoppingRadarCoordinator(DataUpdateCoordinator[CoordinatorSnapshot]):
     async def async_unmerge_alias(self, alias_key: str) -> bool:
         """Remove a user-created alias mapping (admin action)."""
         async with self._lock:
-            aliases: dict[str, str] = self.store.data.setdefault("aliases", {})
-            removed = aliases.pop(alias_key.strip(), None) is not None
+            removed = separate_alias(
+                self.store.data, alias_key.strip(), now=dt_util.utcnow().isoformat()
+            )
             if removed:
                 self.store.async_schedule_save()
             new_snapshot = self._build_snapshot_locked()

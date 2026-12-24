@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from custom_components.shopping_radar.matching import (
-    find_matching_open_item,
+    index_open_items,
     normalize_and_extract,
     resolve_canonical_key,
 )
@@ -119,5 +119,6 @@ def test_alias_cycle_safety_and_open_list_duplicate_detection() -> None:
     ]
     gurke_key = normalize_and_extract("Gurke").canonical_key
     zitrone_key = normalize_and_extract("Zitrone").canonical_key
-    assert find_matching_open_item(gurke_key, open_items, aliases) == "2x Bio Gurken"
-    assert find_matching_open_item(zitrone_key, open_items, aliases) is None
+    index = index_open_items(open_items, aliases)
+    assert index[gurke_key] == "2x Bio Gurken"
+    assert zitrone_key not in index

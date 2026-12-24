@@ -258,7 +258,7 @@ const PANEL_STYLES = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 8px 14px;
     background: var(--card-background-color, #ffffff);
     border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.1));
     border-radius: 12px;
@@ -282,6 +282,15 @@ const PANEL_STYLES = `
   .item-main {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .item-main .item-sub,
+  .item-main .progress-track {
+    flex: 1 0 100%;
+    margin-top: 0;
   }
   .item-title-line {
     display: flex;
@@ -345,6 +354,123 @@ const PANEL_STYLES = `
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+  }
+  .snooze-line {
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--secondary-text-color, #6b7280);
+  }
+  .fold {
+    margin-top: 14px;
+  }
+  .fold-head {
+    width: 100%;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+    padding: 12px 2px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--secondary-text-color, #6b7280);
+    text-align: left;
+    cursor: pointer;
+  }
+  .fold-note {
+    margin: 0 2px 10px;
+  }
+  .name-banner,
+  .name-card {
+    background: rgba(2, 132, 199, 0.07);
+    border: 1px solid rgba(2, 132, 199, 0.35);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .name-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .name-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .name-row {
+    border-top: 1px solid rgba(2, 132, 199, 0.25);
+    padding: 12px 0;
+    margin-top: 8px;
+  }
+  .name-row.single {
+    border-top: none;
+    margin-top: 0;
+    padding: 0 0 4px;
+  }
+  .name-row .text-input {
+    width: 100%;
+    max-width: 360px;
+    margin-top: 8px;
+    min-height: 40px;
+  }
+  .picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .pick {
+    min-height: 40px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--primary-color, #0284c7);
+    background: var(--card-background-color, #ffffff);
+    color: var(--primary-text-color, #1c1e21);
+    font-size: 14px;
+    font-family: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .pick.on {
+    border-color: var(--success-color, #059669);
+    background: rgba(16, 185, 129, 0.15);
+    font-weight: 600;
+  }
+  .pick.other {
+    border-style: dashed;
+    border-color: var(--divider-color, rgba(0, 0, 0, 0.3));
+    color: var(--secondary-text-color, #6b7280);
+  }
+  .pick:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .result-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .result-line .btn:not(.btn-primary) {
+    color: var(--primary-text-color, #1c1e21);
+  }
+  .result-line.ok {
+    color: var(--success-color, #059669);
+  }
+  .result-line.err {
+    color: var(--error-color, #dc2626);
   }
   .btn {
     border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.16));
@@ -773,7 +899,139 @@ const PANEL_STYLES = `
     background: rgba(2, 132, 199, 0.1);
     border: 1px solid rgba(2, 132, 199, 0.35);
   }
+  @media (min-width: 601px) {
+    .phone-only {
+      display: none !important;
+    }
+  }
   @media (max-width: 600px) {
+    .wide-only {
+      display: none !important;
+    }
+    .topbar {
+      padding: 8px 12px;
+      gap: 6px 12px;
+    }
+    .container {
+      padding: 10px 12px 92px;
+    }
+    .kpi-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .kpi-card {
+      padding: 6px 4px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: none;
+      letter-spacing: 0;
+      margin-bottom: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-value {
+      font-size: 18px;
+    }
+    .tabs {
+      gap: 0;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      flex: 1 0 auto;
+      padding: 10px 7px;
+    }
+    .toolbar {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .filter-pills {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .fpill {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      min-height: 34px;
+    }
+    .item-list {
+      gap: 6px;
+    }
+    .item-row {
+      padding: 8px 10px;
+      border-radius: 10px;
+      gap: 8px;
+    }
+    .item-left {
+      flex: 1 1 0;
+      gap: 10px;
+    }
+    .item-chk {
+      width: 22px;
+      height: 22px;
+    }
+    .item-main {
+      gap: 2px 8px;
+    }
+    .item-main .item-name-btn {
+      flex: 1 0 100%;
+      overflow-wrap: anywhere;
+    }
+    .item-main .item-sub {
+      flex: 0 1 auto;
+    }
+    .item-main .progress-track {
+      display: none;
+    }
+    .item-actions {
+      flex-wrap: nowrap;
+    }
+    .item-actions .btn.phone-only {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .snooze-line .btn {
+      min-height: 40px;
+      padding: 6px 14px;
+    }
+    .selection-bar strong {
+      white-space: nowrap;
+    }
+    .selection-bar .btn {
+      min-height: 40px;
+    }
+    .app-root .toast {
+      left: 12px;
+      right: 12px;
+      bottom: 76px;
+      text-align: center;
+    }
+    .selection-bar {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      transform: none;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+    }
+    .name-banner,
+    .name-card {
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
     .modal-backdrop {
       padding: 8px;
     }
@@ -953,8 +1211,9 @@ const I18N = {
     csvResSkippedTitle: "Übersprungen",
     csvResHintsTitle: "Hinweise",
     csvStatusLabels: {
-      overdue: "überfällig",
-      due_soon: "bald fällig",
+      suggested: "als Vorschlag",
+      unsure: "noch unsicher",
+      skipped: "länger ausgelassen",
       ok: "im Rhythmus",
       learning: "lernt noch",
       inactive: "inaktiv (lange Pause)",
@@ -1036,9 +1295,9 @@ const I18N = {
     unavailable: "Liste nicht erreichbar",
     openCount: (n) => `${n} offen`,
     kpiOverdue: "Überfällig",
-    kpiDueSoon: "Heute / Bald fällig",
+    kpiDueSoon: "Bald fällig",
     kpiOk: "Im Rhythmus",
-    kpiLearning: "In Lernphase (1/2)",
+    kpiLearning: "Lernphase",
     tabSuggestions: "Vorschläge",
     tabProducts: "Produkte",
     tabHistory: "Verlauf",
@@ -1056,7 +1315,11 @@ const I18N = {
     filterIgnored: "Ignoriert",
     searchPlaceholder: "Produkt suchen…",
     addToList: "+ Auf Liste",
+    addToListShort: "Auf die Liste setzen",
     onList: "✓ Auf Liste",
+    snoozeOpen: "Pausieren",
+    snoozeFor: "Pausieren für",
+    snoozeDays: (d) => `${d} Tage`,
     snooze3: "⏳ +3d",
     snooze7: "⏳ +7d",
     unsnooze: "Pause aufheben",
@@ -1066,13 +1329,63 @@ const I18N = {
     firstTrend: "Erste Tendenz (2 Käufe)",
     learningBadge: "Lernphase (1/2)",
     snoozedUntil: (dt) => `Pausiert bis ${dt}`,
-    confHigh: "Konfidenz: Hoch",
-    confMed: "Konfidenz: Mittel",
-    confLow: "Konfidenz: Gering",
-    subCycle: (ago, cyc, days) => `Zuletzt vor ${ago} d · Ø alle ${cyc} d (${days} Kauftage)`,
-    subSingle: (ago) => `1. Kauf vor ${ago} d erfasst – ab dem 2. Kauf startet die Prognose`,
+    statusBadges: {
+      erratic: "Unregelmäßig",
+      inactive: "Inaktiv",
+      one_off: "Einmalkauf",
+      ignored: "Ignoriert",
+    },
+    confLevels: { high: "Hoch", medium: "Mittel", low: "Gering" },
+    subLast: (d) =>
+      d === 0 ? "Heute gekauft" : d === 1 ? "Gestern gekauft" : `Zuletzt vor ${d} Tagen`,
+    subCycle: (d) => (d === 1 ? "jeden Tag" : `alle ${d} Tage`),
+    subDays: (n) => `${n} Kauftage`,
+    subRecent: (n) => `${n}× in 4 Monaten`,
+    subSingle: (d) =>
+      `${d === 0 ? "Heute" : d === 1 ? "Gestern" : `Vor ${d} Tagen`} zum ersten Mal gekauft – ab dem 2. Kauf startet die Prognose`,
+    unsureTitle: (n) => `Noch unsicher (${n})`,
+    unsureNote: "Erst zweimal gekauft. Ab dem dritten Kauf zählt ein Produkt zu den Vorschlägen.",
+    skippedTitle: (n) => `Länger ausgelassen (${n})`,
+    skippedNote:
+      "Eigentlich fällig, aber bei mindestens vier Einkäufen nicht mitgenommen. Nach dem nächsten Kauf sind sie wieder dabei.",
+    whyUnsure: "Noch kein Vorschlag: erst zweimal gekauft.",
+    whySkipped: (n) =>
+      `Kein Vorschlag mehr: seit der Fälligkeit bei ${n} Einkäufen nicht mitgenommen.`,
+    nameBanner: (n) =>
+      n === 1
+        ? "1 Name auf deiner Liste ähnelt einem bekannten Produkt."
+        : `${n} Namen auf deiner Liste ähneln bekannten Produkten.`,
+    nameBannerBtn: "Zuordnen",
+    nameTitle: "Namen auf deiner Liste zuordnen",
+    nameNew: (name) => `Neu auf deiner Liste: ${name}`,
+    nameIntro:
+      "Auf dem Kassenbon heißt vieles anders als auf deiner Liste. Tippe an, was dasselbe ist: Dann zählen die Käufe zusammen, und das Produkt heißt wie auf deiner Liste.",
+    nameAsk: "Ist das dasselbe wie:",
+    nameAskMany: "Ist das eins davon?",
+    nameAskNone: "Nichts Ähnliches gefunden.",
+    nameOnList: "steht auf der Liste",
+    nameTimes: (n) => `${n}× abgehakt`,
+    nameTwice: (name) => `„${name}“ heißen zwei Produkte. Ist das dasselbe?`,
+    nameOther: "Anderes Produkt …",
+    nameOwn: "Eigenes Produkt",
+    nameSame: "Ja, zusammenführen",
+    nameSeparate: "Nein, getrennt lassen",
+    nameNoHits: "Kein Produkt gefunden.",
+    nameLinked: "✓ Zählt jetzt zusammen.",
+    nameLinkedAs: (name, days) => `✓ Zählt jetzt zusammen: „${name}“, ${days} Kauftage.`,
+    nameAlso: "Gehört noch etwas dazu? Einfach auch antippen.",
+    nameIsOwn: "✓ Bleibt ein eigenes Produkt.",
+    nameIsSeparate: "✓ Bleibt getrennt.",
+    nameUndo: "Rückgängig",
+    nameMore: (n) => `Weitere ${n} anzeigen`,
+    nameNoneTitle: (n) => `Ohne ähnliches Produkt (${n})`,
+    nameNoneNote:
+      "Hier ist nichts zu tun. Weißt du es besser, kannst du ein Produkt aussuchen.",
+    nameClose: "Schließen",
+    nameLater: "Später",
     emptySuggestions:
       "Aktuell keine offenen Kaufvorschläge. Hake beim Einkaufen einfach Artikel auf deiner Home-Assistant-Einkaufsliste ab!",
+    emptyUnsureOnly: "Noch keine sicheren Vorschläge. Darunter steht, was sich schon andeutet.",
     emptyProducts: "Keine passenden Produkte gefunden.",
     emptyHistory: "Noch keine Käufe erfasst.",
     noEntries:
@@ -1107,7 +1420,7 @@ const I18N = {
       "Aktivieren für Listen wie Todoist, bei denen abgehakte Artikel sofort verschwinden, statt als ‚erledigt‘ gemeldet zu werden.",
     optAutoPushTitle: "Fällige Artikel täglich automatisch auf die Einkaufsliste setzen",
     optAutoPushDesc:
-      "Prüft einmal täglich (ab 3 Kauftagen und außerhalb der Abklingzeit) und ergänzt passende Vorschläge automatisch auf deiner Einkaufsliste.",
+      "Setzt einmal täglich fällige Produkte aus den Vorschlägen auf deine Einkaufsliste. Löschst du eines dort, kommt es frühestens nach einem halben Kaufabstand wieder.",
     optAutoPushScopeTitle: "Umfang für automatisches Hinzufügen",
     scopeOverdue: "Nur überfällige Artikel",
     scopeDueOrOverdue: "Heute fällige & überfällige Artikel",
@@ -1139,21 +1452,35 @@ const I18N = {
     aiMergeResultLabel: "→ Ergebnis – Name des zusammengeführten Produkts:",
     aiMergeResultHint: "Vorgeschlagen von der KI – du kannst ihn beliebig ändern.",
     aiDismissBtn: "Ausblenden",
+    aiHidden: (n) =>
+      n === 1 ? "1 früher ausgeblendeter Vorschlag." : `${n} früher ausgeblendete Vorschläge.`,
+    aiShowHidden: "Wieder anzeigen",
     toastAiMerged: "Artikel per KI-Vorschlag zusammengeführt.",
     modalClose: "Schließen",
     statCycle: "Effektiver Zyklus",
     statSpread: "Streuung (p25–p75)",
     statPurchases: "Kauftage",
     statLast: "Letzter Kauf",
+    statRecent: "Gekauft in 4 Monaten",
+    statConfidence: "Konfidenz",
     historyDates: "Gelernte Kauftage",
     adminTitle: "Produkt-Verwaltung (Admin)",
     renameLabel: "Anzeigename",
     saveBtn: "Speichern",
+    renamed: {
+      linked: (name) => `✓ Gespeichert. „${name}“ auf deiner Liste ist jetzt dieses Produkt.`,
+      joined: (name) =>
+        `✓ Gespeichert. Was du bisher als „${name}“ abgehakt hast, zählt jetzt hier mit.`,
+      same: () => "✓ Gespeichert.",
+      none: () => "✓ Gespeichert. Das Produkt heißt wieder wie beim Kauf.",
+      taken: (name, days) =>
+        `✓ Gespeichert. Es gibt aber schon ein Produkt „${name}“ (${days} Kauftag${days === 1 ? "" : "e"}). Ist das dasselbe?`,
+    },
     ignoreBtn: "Produkt ignorieren",
     unignoreBtn: "Ignorieren aufheben",
     mergeTitle: "Mit anderem Produkt zusammenführen",
     mergeBtn: "Zusammenführen",
-    mergedAliasesTitle: "Zusammengeführte Schlüssel",
+    mergedAliasesTitle: "Zusammengeführte Namen",
     unmergeBtn: "Trennen",
     toastAdded: (n) => `${n} Artikel auf die Einkaufsliste gesetzt.`,
     toastAddedDemo: (n) =>
@@ -1296,8 +1623,9 @@ const I18N = {
     csvResSkippedTitle: "Skipped",
     csvResHintsTitle: "Notes",
     csvStatusLabels: {
-      overdue: "overdue",
-      due_soon: "due soon",
+      suggested: "suggested",
+      unsure: "still unsure",
+      skipped: "left out lately",
       ok: "on rhythm",
       learning: "still learning",
       inactive: "inactive (long pause)",
@@ -1379,9 +1707,9 @@ const I18N = {
     unavailable: "List unavailable",
     openCount: (n) => `${n} open`,
     kpiOverdue: "Overdue",
-    kpiDueSoon: "Due today / soon",
+    kpiDueSoon: "Due soon",
     kpiOk: "On track",
-    kpiLearning: "Learning (1/2)",
+    kpiLearning: "Learning",
     tabSuggestions: "Suggestions",
     tabProducts: "Products",
     tabHistory: "History",
@@ -1399,7 +1727,11 @@ const I18N = {
     filterIgnored: "Ignored",
     searchPlaceholder: "Search products…",
     addToList: "+ Add to list",
+    addToListShort: "Add to list",
     onList: "✓ On list",
+    snoozeOpen: "Snooze",
+    snoozeFor: "Snooze for",
+    snoozeDays: (d) => `${d} days`,
     snooze3: "⏳ +3d",
     snooze7: "⏳ +7d",
     unsnooze: "Clear snooze",
@@ -1409,13 +1741,61 @@ const I18N = {
     firstTrend: "Early trend (2 buys)",
     learningBadge: "Learning (1/2)",
     snoozedUntil: (dt) => `Snoozed until ${dt}`,
-    confHigh: "Confidence: High",
-    confMed: "Confidence: Medium",
-    confLow: "Confidence: Low",
-    subCycle: (ago, cyc, days) => `Last bought ${ago}d ago · avg every ${cyc}d (${days} buy days)`,
-    subSingle: (ago) => `1st purchase ${ago}d ago – forecast starts after 2nd purchase`,
+    statusBadges: {
+      erratic: "Irregular",
+      inactive: "Inactive",
+      one_off: "One-off",
+      ignored: "Ignored",
+    },
+    confLevels: { high: "High", medium: "Medium", low: "Low" },
+    subLast: (d) =>
+      d === 0 ? "Bought today" : d === 1 ? "Bought yesterday" : `Last bought ${d} days ago`,
+    subCycle: (d) => (d === 1 ? "every day" : `every ${d} days`),
+    subDays: (n) => `${n} purchase days`,
+    subRecent: (n) => `${n}× in 4 months`,
+    subSingle: (d) =>
+      `First bought ${d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`} – the forecast starts after the 2nd purchase`,
+    unsureTitle: (n) => `Still unsure (${n})`,
+    unsureNote: "Only bought twice so far. From the third purchase on, a product can be suggested.",
+    skippedTitle: (n) => `Left out lately (${n})`,
+    skippedNote:
+      "Due, but not bought on at least four shopping trips. They return after the next purchase.",
+    whyUnsure: "Not suggested yet: only bought twice so far.",
+    whySkipped: (n) => `No longer suggested: not bought on ${n} shopping trips since it was due.`,
+    nameBanner: (n) =>
+      n === 1
+        ? "1 name on your list looks like a product you already have."
+        : `${n} names on your list look like products you already have.`,
+    nameBannerBtn: "Assign",
+    nameTitle: "Assign names on your list",
+    nameNew: (name) => `New on your list: ${name}`,
+    nameIntro:
+      "Receipts often use other names than your list. Tap what is the same: the purchases then count together, and the product is called like on your list.",
+    nameAsk: "Is this the same as:",
+    nameAskMany: "Is it one of these?",
+    nameAskNone: "Nothing similar found.",
+    nameOnList: "on the list",
+    nameTimes: (n) => `checked off ${n}×`,
+    nameTwice: (name) => `Two products are called “${name}”. Are they the same?`,
+    nameOther: "Another product …",
+    nameOwn: "A product of its own",
+    nameSame: "Yes, merge",
+    nameSeparate: "No, keep separate",
+    nameNoHits: "No product found.",
+    nameLinked: "✓ Counts together now.",
+    nameLinkedAs: (name, days) => `✓ Counts together now: “${name}”, ${days} purchase days.`,
+    nameAlso: "Does anything else belong to it? Just tap that too.",
+    nameIsOwn: "✓ Stays a product of its own.",
+    nameIsSeparate: "✓ Stays separate.",
+    nameUndo: "Undo",
+    nameMore: (n) => `Show ${n} more`,
+    nameNoneTitle: (n) => `Without a similar product (${n})`,
+    nameNoneNote: "Nothing to do here. If you know better, you can pick a product.",
+    nameClose: "Close",
+    nameLater: "Later",
     emptySuggestions:
       "No due suggestions right now. Simply check off items on your Home Assistant shopping list as you shop!",
+    emptyUnsureOnly: "No reliable suggestions yet. See below for what is starting to show.",
     emptyProducts: "No matching products found.",
     emptyHistory: "No purchases recorded yet.",
     noEntries:
@@ -1450,7 +1830,7 @@ const I18N = {
       "Enable for to-do integrations like Todoist where checked-off items disappear immediately instead of reporting 'completed'.",
     optAutoPushTitle: "Automatically add due items to shopping list once a day",
     optAutoPushDesc:
-      "Checks once daily (for items with ≥3 purchase days outside cooldown) and pushes matching suggestions onto your shopping list.",
+      "Once a day, puts due products from the suggestions on your shopping list. If you remove one there, it returns after half a purchase cycle at the earliest.",
     optAutoPushScopeTitle: "Auto-add scope",
     scopeOverdue: "Overdue items only",
     scopeDueOrOverdue: "Due today & overdue items",
@@ -1482,21 +1862,34 @@ const I18N = {
     aiMergeResultLabel: "→ Result – name of the merged product:",
     aiMergeResultHint: "Suggested by the AI – feel free to change it.",
     aiDismissBtn: "Dismiss",
+    aiHidden: (n) =>
+      n === 1 ? "1 suggestion dismissed earlier." : `${n} suggestions dismissed earlier.`,
+    aiShowHidden: "Show again",
     toastAiMerged: "Merged items using AI suggestion.",
     modalClose: "Close",
     statCycle: "Effective cycle",
     statSpread: "Spread (p25–p75)",
     statPurchases: "Purchase days",
     statLast: "Last purchase",
+    statRecent: "Bought in 4 months",
+    statConfidence: "Confidence",
     historyDates: "Recorded purchase dates",
     adminTitle: "Product Management (Admin)",
     renameLabel: "Display name",
     saveBtn: "Save",
+    renamed: {
+      linked: (name) => `✓ Saved. “${name}” on your list now means this product.`,
+      joined: (name) => `✓ Saved. What you checked off as “${name}” so far now counts here.`,
+      same: () => "✓ Saved.",
+      none: () => "✓ Saved. The product is called like on the purchase again.",
+      taken: (name, days) =>
+        `✓ Saved. But there already is a product “${name}” (${days} purchase day${days === 1 ? "" : "s"}). Is it the same?`,
+    },
     ignoreBtn: "Ignore product",
     unignoreBtn: "Unignore product",
     mergeTitle: "Merge into another product",
     mergeBtn: "Merge",
-    mergedAliasesTitle: "Merged keys",
+    mergedAliasesTitle: "Merged names",
     unmergeBtn: "Unmerge",
     toastAdded: (n) => `Added ${n} item(s) to shopping list.`,
     toastAddedDemo: (n) =>
@@ -1573,6 +1966,20 @@ function setChildren(parent, ...children) {
   parent.replaceChildren(...children.filter((c) => c instanceof Node));
 }
 
+/** A merged name as it was written: when bought, or when the product was called like it. */
+function mergedName(fc, key) {
+  const names = fc.merged_names?.[key] || [];
+  if (names.length) return names.join(" / ");
+  return fc.display_name.toLowerCase() === key ? fc.display_name : key;
+}
+
+/** Search by the shown name and by what the product was called when it was bought. */
+function matchesSearch(fc, term) {
+  return (
+    !term || [fc.display_name, ...(fc.raw_variants || [])].some((n) => n.toLowerCase().includes(term))
+  );
+}
+
 function fmtLocalDate(iso, isDe) {
   if (!iso) return "–";
   const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1608,6 +2015,7 @@ function buildDemoItem({
   snoozedDays = null,
   aliases = [],
   qtyFactor = 1.0,
+  skippedTrips = 0,
 }) {
   const offsets = [];
   for (let i = buyCount - 1; i >= 0; i--) {
@@ -1629,6 +2037,9 @@ function buildDemoItem({
     ignored: status === "ignored",
     snoozed_until: snoozedDays ? isoOffsetFromToday(snoozedDays) : null,
     purchase_days: buyCount,
+    effective_purchase_days: buyCount,
+    recent_purchases: offsets.filter((off) => off >= -120).length,
+    skipped_trips: skippedTrips,
     total_purchases: buyCount,
     purchase_dates: dates,
     first_purchase: dates[0],
@@ -1661,6 +2072,15 @@ function createDemoUniverse(isDe) {
       title: isDe ? "Wocheneinkauf (Demo)" : "Weekly Groceries (Demo)",
       todo_entity_id: "todo.demo_wocheneinkauf",
       base_open_count: 3,
+      name_question: {
+        kind: "list",
+        key: "butter",
+        name: "Butter",
+        original: null,
+        on_list: true,
+        times: 0,
+        candidates: ["markenbutter", "landbutter"],
+      },
       forecasts: [
         buildDemoItem({
           key: "vollmilch",
@@ -1741,6 +2161,40 @@ function createDemoUniverse(isDe) {
           p25: 6,
           p75: 8,
           onList: true,
+        }),
+        buildDemoItem({
+          key: "markenbutter",
+          name: isDe ? "Hofgut Markenbutter 250g" : "Farmhouse Salted Butter 250g",
+          status: "ok",
+          cycle: 14,
+          daysAgo: 5,
+          buyCount: 9,
+          confidence: "high",
+          p25: 12,
+          p75: 16,
+        }),
+        buildDemoItem({
+          key: "landbutter",
+          name: isDe ? "Landbutter mild" : "Country Butter mild",
+          status: "inactive",
+          cycle: 14,
+          daysAgo: 75,
+          buyCount: 3,
+          confidence: "low",
+          p25: 12,
+          p75: 16,
+        }),
+        buildDemoItem({
+          key: "apfelsaft",
+          name: isDe ? "Apfelsaft naturtrüb" : "Cloudy Apple Juice",
+          status: "overdue",
+          cycle: 12,
+          daysAgo: 31,
+          buyCount: 6,
+          confidence: "medium",
+          p25: 10,
+          p75: 14,
+          skippedTrips: 5,
         }),
         buildDemoItem({
           key: "basilikum",
@@ -1935,10 +2389,48 @@ function createDemoUniverse(isDe) {
   };
 }
 
+/** The same rules as in forecast.py, for the sample data. */
+function applyDemoGroups(forecasts) {
+  for (const f of forecasts) {
+    const due = f.status === "overdue" || f.status === "due_soon";
+    const soon = f.status === "ok" && f.days_until_due <= 7 && f.cycle_progress_pct >= 50;
+    f.group = f.status;
+    if (due && f.purchase_days < 3) f.group = "unsure";
+    else if (due && f.skipped_trips >= 4) f.group = "skipped";
+    else if (due || soon) f.group = "suggested";
+  }
+  forecasts
+    .filter((f) => f.group === "suggested")
+    .sort((a, b) => b.recent_purchases - a.recent_purchases || b.purchase_days - a.purchase_days)
+    .forEach((f, rank) => {
+      f.suggestion_rank = rank;
+    });
+}
+
+function demoNameQuestions(lst) {
+  const q = lst.name_question;
+  if (!q || lst.answered === q.key) return [];
+  const candidates = q.candidates
+    .map((key) => lst.forecasts.find((f) => f.item_key === key))
+    .filter(Boolean)
+    .map((f) => ({
+      item_key: f.item_key,
+      name: f.display_name,
+      original: null,
+      purchase_days: f.purchase_days,
+    }));
+  return [{ ...q, candidates }];
+}
+
 function materializeDemoState(universe, isAdmin = true) {
+  const suggested = (lst, status) =>
+    lst.forecasts.filter(
+      (f) => f.group === "suggested" && !f.on_open_list && (!status || f.status === status)
+    ).length;
   const entries = Object.entries(universe.lists).map(([entryId, lst]) => {
-    const overdue = lst.forecasts.filter((f) => f.status === "overdue" && !f.on_open_list).length;
-    const dueSoon = lst.forecasts.filter((f) => f.status === "due_soon" && !f.on_open_list).length;
+    applyDemoGroups(lst.forecasts);
+    const overdue = suggested(lst, "overdue");
+    const dueSoon = suggested(lst, "due_soon");
     const tracked = lst.forecasts.filter((f) => !["ignored", "one_off"].includes(f.status)).length;
     return {
       entry_id: entryId,
@@ -1970,14 +2462,16 @@ function materializeDemoState(universe, isAdmin = true) {
     ai_agents: universe.ai_agents || [],
     show_todoist_hint: false,
     counts: {
-      overdue: fcs.filter((f) => f.status === "overdue" && !f.on_open_list).length,
-      due_soon: fcs.filter((f) => f.status === "due_soon" && !f.on_open_list).length,
+      suggested: suggested(cur),
+      overdue: suggested(cur, "overdue"),
+      due_soon: suggested(cur, "due_soon"),
       ok: fcs.filter((f) => f.status === "ok").length,
       learning: fcs.filter((f) => f.status === "learning").length,
       tracked: fcs.filter((f) => !["ignored", "one_off"].includes(f.status)).length,
     },
     forecasts: fcs,
     purchases: cur.purchases,
+    name_questions: isAdmin ? demoNameQuestions(cur) : [],
     aliases: {},
     events: [],
   };
@@ -2300,6 +2794,10 @@ class ShoppingRadarPanel extends HTMLElement {
     this._aiStartError = null;
     this._aiTicker = null;
     this._aiTicks = 0;
+    this._folds = {};
+    this._snoozeKey = null; // row with its snooze choices open (phone)
+    this._renameResult = null;
+    this._resetNameCard();
   }
 
   set hass(hass) {
@@ -2384,6 +2882,7 @@ class ShoppingRadarPanel extends HTMLElement {
     this._sugFilter = "actionable";
     this._selectedKeys.clear();
     this._detailItemKey = null;
+    this._resetNameCard();
     this._render();
   }
 
@@ -2394,6 +2893,7 @@ class ShoppingRadarPanel extends HTMLElement {
     this._aiLoading = false;
     this._selectedKeys.clear();
     this._detailItemKey = null;
+    this._resetNameCard();
     this._render();
   }
 
@@ -2405,6 +2905,7 @@ class ShoppingRadarPanel extends HTMLElement {
     this._aiLoading = false;
     this._selectedKeys.clear();
     this._detailItemKey = null;
+    this._resetNameCard();
     this._render();
   }
 
@@ -2581,7 +3082,7 @@ class ShoppingRadarPanel extends HTMLElement {
       return h("span", { className: "badge badge-overdue" }, t.overdueBy(days));
     }
     if (fc.status === "due_soon") {
-      if (fc.purchase_days === 2) {
+      if (fc.effective_purchase_days === 2) {
         return h("span", { className: "badge badge-duesoon" }, t.firstTrend);
       }
       const label = fc.due_today ? t.dueToday : t.dueIn(Math.max(0, fc.days_until_due || 0));
@@ -2604,7 +3105,7 @@ class ShoppingRadarPanel extends HTMLElement {
         t.snoozedUntil(fmtLocalDate(fc.snoozed_until, isDe))
       );
     }
-    return h("span", { className: "badge badge-muted" }, fc.status);
+    return h("span", { className: "badge badge-muted" }, t.statusBadges[fc.status] || fc.status);
   }
 
   _renderForecastRow(fc, t, isDe, allowCheckbox) {
@@ -2619,16 +3120,20 @@ class ShoppingRadarPanel extends HTMLElement {
           ? "fill-warn"
           : "fill-ok";
 
-    const confText =
-      fc.confidence === "high"
-        ? t.confHigh
-        : fc.confidence === "medium"
-          ? t.confMed
-          : t.confLow;
-
-    const subText =
+    // The phone only shows the rhythm next to the status, everything else is in the details.
+    const more = [
+      t.subDays(fc.purchase_days),
+      fc.recent_purchases ? t.subRecent(fc.recent_purchases) : null,
+      `${t.statConfidence}: ${t.confLevels[fc.confidence] || fc.confidence}`,
+      fc.ignored_gaps > 0 ? t.gapIgnored(fc.ignored_gaps) : null,
+    ].filter(Boolean);
+    const sub =
       fc.effective_cycle !== null
-        ? `${t.subCycle(fc.days_since_last, Math.round(fc.effective_cycle), fc.purchase_days)} · ${confText}`
+        ? [
+            h("span", { className: "wide-only" }, `${t.subLast(fc.days_since_last)} · `),
+            t.subCycle(Math.round(fc.effective_cycle)),
+            h("span", { className: "wide-only" }, ` · ${more.join(" · ")}`),
+          ]
         : t.subSingle(fc.days_since_last);
 
     const chk =
@@ -2644,6 +3149,9 @@ class ShoppingRadarPanel extends HTMLElement {
             },
           })
         : null;
+
+    const canSnooze =
+      !fc.on_open_list && ["suggested", "unsure", "skipped"].includes(fc.group);
 
     // Once something is ticked, a click anywhere on the row (not on a button) toggles it.
     const selectionActive = Boolean(chk) && this._selectedKeys.size > 0;
@@ -2673,31 +3181,23 @@ class ShoppingRadarPanel extends HTMLElement {
           "div",
           { className: "item-main" },
           h(
-            "div",
-            { className: "item-title-line" },
-            h(
-              "button",
-              {
-                className: "item-name-btn",
-                type: "button",
-                onClick: () => {
-                  if (selectionActive) {
-                    toggleSelected();
-                    return;
-                  }
-                  this._detailItemKey = fc.item_key;
-                  this._render();
-                },
+            "button",
+            {
+              className: "item-name-btn",
+              type: "button",
+              onClick: () => {
+                if (selectionActive) {
+                  toggleSelected();
+                  return;
+                }
+                this._detailItemKey = fc.item_key;
+                this._render();
               },
-              fc.display_name
-            ),
-            this._renderStatusBadge(fc, t, isDe)
+            },
+            fc.display_name
           ),
-          h(
-            "div",
-            { className: "item-sub" },
-            fc.ignored_gaps > 0 ? `${subText} · ${t.gapIgnored(fc.ignored_gaps)}` : subText
-          ),
+          this._renderStatusBadge(fc, t, isDe),
+          h("div", { className: "item-sub" }, sub),
           fc.effective_cycle !== null
             ? h(
                 "div",
@@ -2718,11 +3218,23 @@ class ShoppingRadarPanel extends HTMLElement {
           : h(
               "button",
               {
-                className: "btn btn-primary",
+                className: "btn btn-primary wide-only",
                 type: "button",
                 onClick: () => this._addItemsToList([fc.item_key]),
               },
               t.addToList
+            ),
+        fc.on_open_list
+          ? null
+          : h(
+              "button",
+              {
+                className: "btn btn-primary phone-only",
+                type: "button",
+                "aria-label": t.addToListShort,
+                onClick: () => this._addItemsToList([fc.item_key]),
+              },
+              "+"
             ),
         fc.status === "snoozed"
           ? h(
@@ -2734,12 +3246,12 @@ class ShoppingRadarPanel extends HTMLElement {
               },
               t.unsnooze
             )
-          : !fc.on_open_list && (fc.status === "overdue" || fc.status === "due_soon")
+          : canSnooze
             ? [
                 h(
                   "button",
                   {
-                    className: "btn",
+                    className: "btn wide-only",
                     type: "button",
                     onClick: () => this._snoozeItem(fc.item_key, 3),
                   },
@@ -2748,24 +3260,60 @@ class ShoppingRadarPanel extends HTMLElement {
                 h(
                   "button",
                   {
-                    className: "btn",
+                    className: "btn wide-only",
                     type: "button",
                     onClick: () => this._snoozeItem(fc.item_key, 7),
                   },
                   t.snooze7
                 ),
+                h(
+                  "button",
+                  {
+                    className: "btn phone-only",
+                    type: "button",
+                    "aria-label": t.snoozeOpen,
+                    "aria-expanded": String(this._snoozeKey === fc.item_key),
+                    onClick: () => {
+                      this._snoozeKey = this._snoozeKey === fc.item_key ? null : fc.item_key;
+                      this._render();
+                    },
+                  },
+                  "⏳"
+                ),
               ]
             : null
-      )
+      ),
+      canSnooze && this._snoozeKey === fc.item_key
+        ? h(
+            "div",
+            { className: "snooze-line phone-only" },
+            t.snoozeFor,
+            [3, 7].map((days) =>
+              h(
+                "button",
+                {
+                  className: "btn",
+                  type: "button",
+                  onClick: () => {
+                    this._snoozeKey = null;
+                    this._snoozeItem(fc.item_key, days);
+                  },
+                },
+                t.snoozeDays(days)
+              )
+            )
+          )
+        : null
     );
   }
 
   _renderEmptyWithDemoCta(message, t) {
+    const hasData = Boolean(this._currentViewState()?.forecasts?.length);
     return h(
       "div",
       { className: "empty-state" },
       h("div", null, message),
-      !this._demoMode
+      !this._demoMode && !hasData
         ? h(
             "div",
             { className: "empty-cta-wrap" },
@@ -2783,17 +3331,50 @@ class ShoppingRadarPanel extends HTMLElement {
     );
   }
 
-  _renderSuggestionsTab(st, t, isDe) {
-    const forecasts = st?.forecasts || [];
-    const q = this._searchQuery.trim().toLowerCase();
+  /** Foldable part of the page. Drawn only when open; stays as it is when the page is redrawn. */
+  _renderFold(id, title, note, { open, forced = false }, content) {
+    const isOpen = forced || (this._folds[id] ?? open);
+    return h(
+      "section",
+      { className: "fold", "data-fold": id },
+      h(
+        "button",
+        {
+          className: "fold-head",
+          type: "button",
+          "aria-expanded": String(isOpen),
+          onClick: () => {
+            this._folds[id] = !isOpen;
+            this._render();
+          },
+        },
+        `${isOpen ? "▾" : "▸"} ${title}`
+      ),
+      isOpen ? [h("div", { className: "setting-desc fold-note" }, note), content()] : null
+    );
+  }
 
-    const filtered = forecasts.filter((f) => {
-      if (q && !f.display_name.toLowerCase().includes(q)) return false;
-      if (this._sugFilter === "overdue") return f.status === "overdue" && !f.on_open_list;
-      if (this._sugFilter === "due_soon") return f.status === "due_soon" && !f.on_open_list;
-      if (this._sugFilter === "on_list") return f.on_open_list;
-      return (f.status === "overdue" || f.status === "due_soon") && !f.on_open_list;
-    });
+  _renderSuggestionsTab(st, t, isDe) {
+    const q = this._searchQuery.trim().toLowerCase();
+    const onList = this._sugFilter === "on_list";
+    const status = ["overdue", "due_soon"].includes(this._sugFilter) ? this._sugFilter : null;
+    const found = (st?.forecasts || []).filter(
+      (f) =>
+        matchesSearch(f, q) && Boolean(f.on_open_list) === onList && (!status || f.status === status)
+    );
+    const group = (name) => (onList ? [] : found.filter((f) => f.group === name));
+    const main = onList
+      ? found
+      : group("suggested").sort((a, b) => a.suggestion_rank - b.suggestion_rank);
+    const unsure = group("unsure");
+    const skipped = group("skipped");
+    const rows = (list) =>
+      h(
+        "div",
+        { className: "item-list" },
+        list.map((fc) => this._renderForecastRow(fc, t, isDe, true))
+      );
+    const emptyText = q || onList ? t.emptyProducts : unsure.length ? t.emptyUnsureOnly : t.emptySuggestions;
 
     const filters = [
       ["actionable", t.filterActionable],
@@ -2805,12 +3386,13 @@ class ShoppingRadarPanel extends HTMLElement {
     return h(
       "section",
       null,
+      this._renderNameCard(st, t),
       h(
         "div",
         { className: "toolbar" },
         h(
           "div",
-          { className: "filter-pills" },
+          { className: "filter-pills", "data-scroll-x": "sug-filters" },
           filters.map(([id, label]) =>
             h(
               "button",
@@ -2838,14 +3420,406 @@ class ShoppingRadarPanel extends HTMLElement {
           },
         })
       ),
-      filtered.length
-        ? h(
-            "div",
-            { className: "item-list" },
-            filtered.map((fc) => this._renderForecastRow(fc, t, isDe, true))
+      main.length
+        ? rows(main)
+        : q && (unsure.length || skipped.length)
+          ? null
+          : this._renderEmptyWithDemoCta(emptyText, t),
+      unsure.length
+        ? this._renderFold(
+            "unsure",
+            t.unsureTitle(unsure.length),
+            t.unsureNote,
+            { open: !main.length, forced: Boolean(q) },
+            () => rows(unsure)
           )
-        : this._renderEmptyWithDemoCta(t.emptySuggestions, t)
+        : null,
+      skipped.length
+        ? this._renderFold(
+            "skipped",
+            t.skippedTitle(skipped.length),
+            t.skippedNote,
+            { open: false, forced: Boolean(q) },
+            () => rows(skipped)
+          )
+        : null
     );
+  }
+
+  /* ------------------------------------------------ names on the list -> known products */
+
+  _resetNameCard() {
+    this._nameCard = null; // while open: { limit, rows: Map(key -> row) }
+    this._nameCardSeen = new Set(); // questions that were visible when it was closed
+  }
+
+  /** Rows of the open card. Answered ones stay until it is closed, so they can be taken back. */
+  _nameRows(questions) {
+    const rows = this._nameCard.rows;
+    const current = new Map(questions.map((q) => [q.key, q]));
+    for (const q of questions) {
+      const row = rows.get(q.key);
+      if (!row) {
+        rows.set(q.key, { question: q, extra: [], answer: null, busy: false, returning: false });
+      } else if (!row.answer && !row.busy) {
+        row.question = q;
+        row.returning = false;
+      }
+    }
+    for (const [key, row] of rows) {
+      // Settled somewhere else, e.g. by renaming the product
+      if (!row.answer && !row.busy && !row.returning && !current.has(key)) rows.delete(key);
+    }
+    return [...rows.values()];
+  }
+
+  async _answerName(row, itemKeys, own = false) {
+    if (row.busy) return;
+    row.busy = true;
+    row.error = null;
+    this._render();
+    try {
+      const target = this._demoMode
+        ? this._demoAnswerName(row.question, itemKeys, own)
+        : (
+            await this._hass.callWS({
+              type: "shopping_radar/set_name_link",
+              entry_id: this._selectedEntryId,
+              name_key: row.question.key,
+              item_keys: itemKeys,
+              own,
+            })
+          ).item_key;
+      row.answer = own || itemKeys.length ? { itemKeys, own, target } : null;
+      row.returning = !row.answer; // the question comes back with the next state
+      row.searching = false;
+      delete this._drafts[`name-${row.question.key}`];
+    } catch (err) {
+      row.error = err?.message || "Error";
+    }
+    row.busy = false;
+    this._render();
+  }
+
+  /** "New on your list: ... Is this ...?" One new name is asked directly, more wait in one line. */
+  _renderNameCard(st, t) {
+    const questions = st?.name_questions || [];
+    const waiting = questions.filter((q) => q.candidates.length);
+    const open = (single) => {
+      this._nameCard = { single, limit: 5, rows: new Map() };
+    };
+    if (!this._nameCard) {
+      if (!waiting.length) return null;
+      if (waiting.length === 1 && !this._nameCardSeen.has(waiting[0].key)) {
+        open(true);
+      } else {
+        return h(
+          "div",
+          { className: "name-banner" },
+          h("span", null, `🔗 ${t.nameBanner(waiting.length)}`),
+          h(
+            "button",
+            {
+              className: "btn btn-primary",
+              type: "button",
+              onClick: () => {
+                open(false);
+                this._render();
+              },
+            },
+            t.nameBannerBtn
+          )
+        );
+      }
+    }
+
+    const card = this._nameCard;
+    const rows = this._nameRows(questions);
+    const main = rows.filter((r) => r.question.candidates.length);
+    const none = rows.filter((r) => !r.question.candidates.length);
+    if (!rows.length) {
+      this._nameCard = null;
+      return null;
+    }
+    if (main.length > 1) card.single = false;
+    const single = card.single && main.length ? main[0] : null;
+    const closeBtn = h(
+      "button",
+      {
+        className: "btn",
+        type: "button",
+        onClick: () => {
+          this._nameCard = null;
+          this._nameCardSeen = new Set(waiting.map((q) => q.key));
+          this._render();
+        },
+      },
+      single && !single.answer ? t.nameLater : t.nameClose
+    );
+    // A long list comes in parts, but never "show 1 more".
+    const shown = main.length <= card.limit + 2 ? main.length : card.limit;
+    const hidden = main.length - shown;
+    return h(
+      "div",
+      { className: "name-card" },
+      h(
+        "div",
+        { className: "name-card-head" },
+        h(
+          "strong",
+          null,
+          "🔗 ",
+          !single
+            ? t.nameTitle
+            : single.question.kind === "same_name"
+              ? t.nameTwice(single.question.name)
+              : t.nameNew(single.question.name)
+        ),
+        closeBtn
+      ),
+      single ? null : h("div", { className: "setting-desc" }, t.nameIntro),
+      main.slice(0, shown).map((row) => this._renderNameRow(row, st, t, Boolean(single))),
+      hidden > 0
+        ? h(
+            "button",
+            {
+              className: "btn",
+              type: "button",
+              onClick: () => {
+                card.limit += 10;
+                this._render();
+              },
+            },
+            t.nameMore(hidden)
+          )
+        : none.length && !single
+          ? this._renderFold(
+              "names-none",
+              t.nameNoneTitle(none.length),
+              t.nameNoneNote,
+              { open: false },
+              () => none.map((row) => this._renderNameRow(row, st, t))
+            )
+          : null
+    );
+  }
+
+  _renderNameRow(row, st, t, single = false) {
+    const q = row.question;
+    const chosen = row.answer?.itemKeys || [];
+    const twice = q.kind === "same_name";
+    const label = (c) =>
+      `${c.original ? `${c.name} (${c.original})` : c.name} · ${c.purchase_days}×`;
+    const pick = (text, on, onClick, cls = "") =>
+      h(
+        "button",
+        {
+          className: `pick ${on ? "on" : ""} ${cls}`,
+          type: "button",
+          disabled: row.busy,
+          "aria-pressed": String(on),
+          onClick,
+        },
+        text
+      );
+    const products = [...q.candidates, ...row.extra];
+    const candidatePick = (c) => {
+      const on = chosen.includes(c.item_key);
+      return pick(`${on ? "✓ " : chosen.length ? "+ " : ""}${label(c)}`, on, () =>
+        this._answerName(
+          row,
+          on ? chosen.filter((k) => k !== c.item_key) : [...chosen, c.item_key]
+        )
+      );
+    };
+
+    let choices;
+    if (row.answer?.own) {
+      choices = null;
+    } else if (twice) {
+      choices = row.answer
+        ? null
+        : [
+            pick(t.nameSame, false, () => this._answerName(row, [q.candidates[0].item_key])),
+            pick(t.nameSeparate, false, () => this._answerName(row, [], true), "other"),
+          ];
+    } else {
+      choices = [
+        products.map(candidatePick),
+        pick(
+          t.nameOther,
+          false,
+          () => {
+            row.searching = !row.searching;
+            this._render();
+            this.shadowRoot.querySelector(`[data-key="${CSS.escape(`name-${q.key}`)}"]`)?.focus();
+          },
+          "other"
+        ),
+        row.answer ? null : pick(t.nameOwn, false, () => this._answerName(row, [], true), "other"),
+      ];
+    }
+
+    const facts = [
+      q.on_list ? t.nameOnList : null,
+      !twice && q.times ? t.nameTimes(q.times) : null,
+    ].filter(Boolean);
+    return h(
+      "div",
+      { className: `name-row${single ? " single" : ""}`, "data-name": q.key },
+      twice
+        ? [
+            single ? null : h("strong", null, t.nameTwice(q.name)),
+            h(
+              "div",
+              { className: "chip-list", style: { margin: "6px 0 0" } },
+              [{ ...q, purchase_days: q.times }, q.candidates[0]].map((c) =>
+                h("span", { className: "chip" }, `${c.original || c.name} · ${c.purchase_days}×`)
+              )
+            ),
+          ]
+        : single
+          ? null
+          : h(
+              "div",
+              null,
+              h("strong", { style: { fontSize: "16px" } }, q.name),
+              facts.length
+                ? h("span", { className: "setting-desc" }, ` · ${facts.join(" · ")}`)
+                : null
+            ),
+      twice || row.answer
+        ? null
+        : h(
+            "div",
+            { className: "setting-desc" },
+            products.length > 1 ? t.nameAskMany : products.length ? t.nameAsk : t.nameAskNone
+          ),
+      choices ? h("div", { className: "picks" }, choices) : null,
+      row.searching && !row.answer?.own ? this._renderNameSearch(row, products, st, t) : null,
+      row.answer ? this._renderNameAnswer(row, st, t) : null,
+      row.error ? h("div", { className: "result-line err" }, row.error) : null
+    );
+  }
+
+  /** "Another product ...": search in all products, the hits can be tapped like the others. */
+  _renderNameSearch(row, products, st, t) {
+    const key = `name-${row.question.key}`;
+    const term = String(this._drafts[key] || "").trim().toLowerCase();
+    const known = new Set([row.question.key, ...products.map((c) => c.item_key)]);
+    const hits =
+      term.length < 2
+        ? []
+        : (st.forecasts || [])
+            .filter((f) => !f.ignored && !known.has(f.item_key) && matchesSearch(f, term))
+            .sort((a, b) => b.purchase_days - a.purchase_days)
+            .slice(0, 6);
+    return h(
+      "div",
+      null,
+      this._draftField("input", key, "", {
+        className: "text-input",
+        type: "search",
+        placeholder: t.searchPlaceholder,
+        onInput: () => this._render(),
+      }),
+      term.length < 2
+        ? null
+        : hits.length
+          ? h(
+              "div",
+              { className: "picks" },
+              hits.map((f) =>
+                h(
+                  "button",
+                  {
+                    className: "pick",
+                    type: "button",
+                    disabled: row.busy,
+                    onClick: () => {
+                      row.extra.push({
+                        item_key: f.item_key,
+                        name: f.display_name,
+                        original: null,
+                        purchase_days: f.purchase_days,
+                      });
+                      this._answerName(row, [...(row.answer?.itemKeys || []), f.item_key]);
+                    },
+                  },
+                  `${f.display_name} · ${f.purchase_days}×`
+                )
+              )
+            )
+          : h("div", { className: "result-line" }, t.nameNoHits)
+    );
+  }
+
+  _renderNameAnswer(row, st, t) {
+    const twice = row.question.kind === "same_name";
+    const { own, target } = row.answer;
+    const fc = target ? (st.forecasts || []).find((f) => f.item_key === target) : null;
+    // Until the new state is here, the old numbers would be wrong.
+    const fresh = fc && !(st.name_questions || []).some((q) => q.key === row.question.key);
+    const undo = h(
+      "button",
+      {
+        className: "btn",
+        type: "button",
+        disabled: row.busy,
+        onClick: () => this._answerName(row, []),
+      },
+      t.nameUndo
+    );
+    return [
+      h(
+        "div",
+        { className: "result-line ok" },
+        own
+          ? twice
+            ? t.nameIsSeparate
+            : t.nameIsOwn
+          : fresh
+            ? t.nameLinkedAs(fc.display_name, fc.purchase_days)
+            : t.nameLinked,
+        undo
+      ),
+      !own && !twice && row.question.candidates.length > row.answer.itemKeys.length
+        ? h("div", { className: "setting-desc", style: { marginTop: "8px" } }, t.nameAlso)
+        : null,
+    ];
+  }
+
+  /** Sample data: the same as set_name_link in Home Assistant, kept in the browser. */
+  _demoAnswerName(question, itemKeys, own) {
+    const lst = this._currentDemoList();
+    const before = lst.beforeAnswer || { forecasts: lst.forecasts, names: {} };
+    // Take back the earlier answer
+    lst.forecasts = before.forecasts;
+    for (const f of lst.forecasts) {
+      if (before.names[f.item_key]) Object.assign(f, before.names[f.item_key]);
+    }
+    lst.beforeAnswer = null;
+    lst.answered = null;
+    if (own) lst.answered = question.key;
+    const joined = lst.forecasts.filter((f) => itemKeys.includes(f.item_key));
+    if (!joined.length) return null;
+    joined.sort((a, b) => b.purchase_days - a.purchase_days);
+    const [target, ...others] = joined;
+    const fields = ["display_name", "merged_aliases", "purchase_days", "on_open_list", "open_list_match"];
+    lst.beforeAnswer = {
+      forecasts: lst.forecasts,
+      names: { [target.item_key]: Object.fromEntries(fields.map((k) => [k, target[k]])) },
+    };
+    lst.answered = question.key;
+    Object.assign(target, {
+      display_name: question.name,
+      merged_aliases: [...target.merged_aliases, question.key, ...others.map((f) => f.item_key)],
+      purchase_days: joined.reduce((sum, f) => sum + f.purchase_days, 0),
+      on_open_list: true,
+      open_list_match: question.name,
+    });
+    lst.forecasts = lst.forecasts.filter((f) => !others.includes(f));
+    return target.item_key;
   }
 
   _renderProductsTab(st, t, isDe) {
@@ -2853,7 +3827,7 @@ class ShoppingRadarPanel extends HTMLElement {
     const q = this._searchQuery.trim().toLowerCase();
 
     const filtered = forecasts.filter((f) => {
-      if (q && !f.display_name.toLowerCase().includes(q)) return false;
+      if (!matchesSearch(f, q)) return false;
       if (this._prodFilter === "active") return ["overdue", "due_soon", "ok"].includes(f.status);
       if (this._prodFilter === "learning") return f.status === "learning";
       if (this._prodFilter === "snoozed") return f.status === "snoozed";
@@ -2883,7 +3857,7 @@ class ShoppingRadarPanel extends HTMLElement {
         { className: "toolbar" },
         h(
           "div",
-          { className: "filter-pills" },
+          { className: "filter-pills", "data-scroll-x": "prod-filters" },
           filters.map(([id, label]) =>
             h(
               "button",
@@ -3275,6 +4249,7 @@ class ShoppingRadarPanel extends HTMLElement {
         rounds: Number(res.rounds ?? job.rounds ?? 0),
         rounds_done: Number(res.rounds_done || 0),
         discarded: Array.isArray(res.discarded) ? res.discarded : [],
+        hidden: Number(res.hidden || 0),
         ai_entity_id: String(job.ai_entity_id || ""),
         finished_at: job.finished_at || null,
         auto_merged: [],
@@ -3293,6 +4268,7 @@ class ShoppingRadarPanel extends HTMLElement {
         unreadable_excerpt: String(res.unreadable_excerpt || ""),
         proposed: Number(res.proposed || 0),
         discarded: Array.isArray(res.discarded) ? res.discarded : [],
+        hidden: Number(res.hidden || 0),
         answer_excerpt: String(res.answer_excerpt || ""),
         duration_s: typeof res.duration_s === "number" ? res.duration_s : null,
         ai_entity_id: String(job.ai_entity_id || ""),
@@ -3395,7 +4371,12 @@ class ShoppingRadarPanel extends HTMLElement {
         h("div", null, t.aiUnreadableHint),
         excerpt
       );
-    } else if (!sugs.length && meta.proposed > 0 && !discarded.every((d) => d.why === "same")) {
+    } else if (
+      !sugs.length &&
+      !meta.hidden &&
+      meta.proposed > 0 &&
+      !discarded.every((d) => d.why === "same")
+    ) {
       box = h("div", { className: "csv-msg csv-msg-warn" }, h("strong", null, t.aiAllDiscarded(meta.proposed)), excerpt);
     } else if (!sugs.length) {
       box = h("div", { className: "setting-desc", style: { marginTop: "12px" } }, t.aiCheckedNone(meta.answered));
@@ -3432,6 +4413,37 @@ class ShoppingRadarPanel extends HTMLElement {
               .join(" · ")
           )
         : null
+    );
+  }
+
+  /** Suggestions the user has dismissed: they stay hidden in every later scan until taken back. */
+  _renderAiHidden(t, isAdmin) {
+    const n = this._aiMeta?.hidden || 0;
+    if (!n) return null;
+    return h(
+      "div",
+      { className: "result-line", "data-ai-hidden": String(n) },
+      t.aiHidden(n),
+      h(
+        "button",
+        {
+          className: "btn",
+          type: "button",
+          disabled: !isAdmin,
+          onClick: async () => {
+            try {
+              await this._hass.callWS({
+                type: "shopping_radar/ai_reset_dismissed",
+                entry_id: this._selectedEntryId,
+              });
+              await this._fetchState();
+            } catch (err) {
+              this._showToast(err?.message || "Error");
+            }
+          },
+        },
+        t.aiShowHidden
+      )
     );
   }
 
@@ -3780,6 +4792,7 @@ class ShoppingRadarPanel extends HTMLElement {
                               x.target_key === sug.target_key
                             )
                         );
+                        if (this._aiMeta) this._aiMeta.hidden = (this._aiMeta.hidden || 0) + 1;
                         if (!this._demoMode && this._hass && this._selectedEntryId) {
                           this._hass
                             .callWS({
@@ -3800,6 +4813,7 @@ class ShoppingRadarPanel extends HTMLElement {
             })
           )
         : null,
+      Array.isArray(this._aiSuggestions) ? this._renderAiHidden(t, isAdmin) : null,
       Array.isArray(this._aiSuggestions) ? this._renderAiDiscarded(t) : null,
       Array.isArray(this._aiSuggestions) && this._aiMeta && this._aiMeta.status !== "error"
         ? h(
@@ -3986,7 +5000,82 @@ class ShoppingRadarPanel extends HTMLElement {
       delete this._drafts[`merge-${this._detailItemKey}`];
     }
     this._detailItemKey = null;
+    this._renameResult = null;
     this._render();
+  }
+
+  _showRenameResult(result) {
+    this._renameResult = result;
+    this._render();
+    this.shadowRoot.querySelector("[data-renamed]")?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** What a new name means for the shopping list, right below the field. */
+  _renderRenameResult(fc, t) {
+    const res = this._renameResult;
+    if (!res || res.item_key !== fc.item_key) return null;
+    if (res.error) return h("div", { className: "result-line err", "data-renamed": "error" }, res.error);
+    const other = res.status === "taken" ? res.other : null;
+    const text = other
+      ? t.renamed.taken(other.name, other.purchase_days)
+      : res.status === "merged"
+        ? t.nameLinkedAs(fc.display_name, fc.purchase_days)
+        : (t.renamed[res.status] || t.renamed.same)(res.name);
+    const call = async (type, data) => {
+      try {
+        await this._hass.callWS({ type, entry_id: this._selectedEntryId, ...data });
+        return true;
+      } catch (err) {
+        // Nothing to store: these two were already told apart before.
+        if (err?.code === "invalid_link") return true;
+        this._showRenameResult({ item_key: fc.item_key, error: err?.message || "Error" });
+        return false;
+      }
+    };
+    return h(
+      "div",
+      { className: `result-line ${other ? "" : "ok"}`, "data-renamed": res.status },
+      h("span", { style: { flex: "1 0 100%" } }, text),
+      other
+        ? [
+            h(
+              "button",
+              {
+                className: "btn btn-primary",
+                type: "button",
+                onClick: async () => {
+                  const done = await call("shopping_radar/merge_items", {
+                    source_key: fc.item_key,
+                    target_key: other.item_key,
+                  });
+                  if (!done) return;
+                  await this._fetchState(); // the numbers of both together
+                  this._detailItemKey = other.item_key;
+                  this._showRenameResult({ item_key: other.item_key, status: "merged" });
+                },
+              },
+              t.nameSame
+            ),
+            h(
+              "button",
+              {
+                className: "btn",
+                type: "button",
+                onClick: async () => {
+                  const done = await call("shopping_radar/set_name_link", {
+                    name_key: fc.item_key,
+                    item_keys: [],
+                    own: true,
+                  });
+                  if (!done) return;
+                  this._showRenameResult({ item_key: fc.item_key, status: "same" });
+                },
+              },
+              t.nameSeparate
+            ),
+          ]
+        : null
+    );
   }
 
   _renderDetailModal(st, t, isDe) {
@@ -4035,7 +5124,12 @@ class ShoppingRadarPanel extends HTMLElement {
       },
       h(
         "div",
-        { className: "modal", role: "dialog", "aria-modal": "true" },
+        {
+          className: "modal",
+          role: "dialog",
+          "aria-modal": "true",
+          "data-scroll": `detail-${fc.item_key}`,
+        },
         h(
           "div",
           { className: "modal-header" },
@@ -4091,8 +5185,27 @@ class ShoppingRadarPanel extends HTMLElement {
             { className: "stat-cell" },
             t.statLast,
             h("strong", null, fmtLocalDate(fc.last_purchase, isDe))
+          ),
+          h(
+            "div",
+            { className: "stat-cell" },
+            t.statRecent,
+            h("strong", null, `${fc.recent_purchases}×`)
+          ),
+          h(
+            "div",
+            { className: "stat-cell" },
+            t.statConfidence,
+            h("strong", null, t.confLevels[fc.confidence] || fc.confidence)
           )
         ),
+        fc.group === "unsure" || fc.group === "skipped"
+          ? h(
+              "div",
+              { className: "setting-desc", style: { marginBottom: "12px" } },
+              fc.group === "unsure" ? t.whyUnsure : t.whySkipped(fc.skipped_trips)
+            )
+          : null,
         this._renderVariantsBlock(fc, t),
         h("div", { className: "item-sub" }, t.historyDates),
         h(
@@ -4125,21 +5238,27 @@ class ShoppingRadarPanel extends HTMLElement {
                         return;
                       }
                       try {
-                        await this._hass.callWS({
+                        const res = await this._hass.callWS({
                           type: "shopping_radar/update_item",
                           entry_id: this._selectedEntryId,
                           item_key: fc.item_key,
                           custom_display_name: renameInput.value,
                         });
                         delete this._drafts[`rename-${fc.item_key}`];
-                        this._showToast(t.toastSaved);
+                        await this._fetchState();
+                        this._showRenameResult({
+                          item_key: fc.item_key,
+                          name: renameInput.value.trim(),
+                          ...(res?.name_result || { status: "same" }),
+                        });
                       } catch (err) {
-                        this._showToast(err?.message || "Error");
+                        this._showRenameResult({ item_key: fc.item_key, error: err?.message || "Error" });
                       }
                     },
                   },
                   t.saveBtn
-                )
+                ),
+                this._renderRenameResult(fc, t)
               ),
               h(
                 "div",
@@ -4244,7 +5363,7 @@ class ShoppingRadarPanel extends HTMLElement {
                         h(
                           "span",
                           { className: "chip" },
-                          `${ak} `,
+                          `${mergedName(fc, ak)} `,
                           h(
                             "button",
                             {
@@ -5144,15 +6263,13 @@ class ShoppingRadarPanel extends HTMLElement {
           "span",
           {
             className: `badge ${
-              status === "overdue"
-                ? "badge-overdue"
-                : status === "due_soon"
-                  ? "badge-duesoon"
-                  : status === "ok"
-                    ? "badge-ok"
-                    : status === "learning"
-                      ? "badge-learning"
-                      : "badge-muted"
+              status === "suggested"
+                ? "badge-duesoon"
+                : status === "ok"
+                  ? "badge-ok"
+                  : status === "learning"
+                    ? "badge-learning"
+                    : "badge-muted"
             }`,
           },
           `${n}× ${t.csvStatusLabels[status] || status}`
@@ -5261,7 +6378,9 @@ class ShoppingRadarPanel extends HTMLElement {
   }
 
   _renderVariantsBlock(fc, t) {
-    const variants = fc.raw_variants || [];
+    // Names the user has merged are listed further down, where they can be separated.
+    const merged = new Set(Object.values(fc.merged_names || {}).flat());
+    const variants = (fc.raw_variants || []).filter((name) => !merged.has(name));
     if (variants.length < 2) return null;
     const notes = fc.variant_notes || {};
     return h(
@@ -5274,7 +6393,9 @@ class ShoppingRadarPanel extends HTMLElement {
         h("span", null, variants.join(" · ")),
         h("span", { className: "badge badge-learning" }, t.variantsAuto)
       ),
-      Object.entries(notes).map(([name, words]) =>
+      Object.entries(notes)
+        .filter(([name]) => !merged.has(name))
+        .map(([name, words]) =>
         h("div", { className: "setting-desc" }, `„${name}“ – ${t.variantsIgnored(words.join(", "))}`)
       ),
       h("div", { className: "setting-desc", style: { marginTop: "4px" } }, t.variantsNote)
@@ -5335,7 +6456,15 @@ class ShoppingRadarPanel extends HTMLElement {
     this.shadowRoot?.querySelectorAll("[data-scroll]").forEach((el) => {
       scrolls[el.getAttribute("data-scroll")] = el.scrollTop;
     });
+    const sideways = {};
+    this.shadowRoot?.querySelectorAll("[data-scroll-x]").forEach((el) => {
+      sideways[el.getAttribute("data-scroll-x")] = el.scrollLeft;
+    });
     this._renderInner();
+    this.shadowRoot?.querySelectorAll("[data-scroll-x]").forEach((el) => {
+      const left = sideways[el.getAttribute("data-scroll-x")];
+      if (left) el.scrollLeft = left;
+    });
     this.shadowRoot?.querySelectorAll("[data-scroll]").forEach((el) => {
       const top = scrolls[el.getAttribute("data-scroll")];
       if (top) el.scrollTop = top;
@@ -5373,6 +6502,7 @@ class ShoppingRadarPanel extends HTMLElement {
               className: "select-input",
               onChange: (ev) => {
                 this._selectedKeys.clear();
+                this._resetNameCard();
                 if (this._demoMode && this._demoUniverse) {
                   this._demoUniverse.selected_entry_id = ev.target.value;
                   this._render();
@@ -5402,7 +6532,12 @@ class ShoppingRadarPanel extends HTMLElement {
             className: `status-pill ${st.entity_available ? "" : "offline"}`,
           },
           st.entity_available
-            ? `${st.title} · ${t.openCount(st.open_items_count || 0)}`
+            ? h(
+                "span",
+                null,
+                h("span", { className: listSwitcher ? "wide-only" : "" }, `${st.title} · `),
+                t.openCount(st.open_items_count || 0)
+              )
             : `${st.todo_entity_id} · ${t.unavailable}`
         )
       : null;
@@ -5595,19 +6730,22 @@ class ShoppingRadarPanel extends HTMLElement {
                 type: "button",
                 onClick: () => this._addItemsToList([...this._selectedKeys]),
               },
-              t.pushSelected
+              h("span", { className: "wide-only" }, t.pushSelected),
+              h("span", { className: "phone-only" }, t.addToListShort)
             ),
             h(
               "button",
               {
                 className: "btn",
                 type: "button",
+                "aria-label": t.clearSelection,
                 onClick: () => {
                   this._selectedKeys.clear();
                   this._render();
                 },
               },
-              t.clearSelection
+              h("span", { className: "wide-only" }, t.clearSelection),
+              h("span", { className: "phone-only" }, "✕")
             )
           )
         : null;

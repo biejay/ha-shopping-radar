@@ -288,7 +288,7 @@ def _extract_summary_qty_and_text(summary: str) -> tuple[str, float, bool]:
     return (text or summary.strip()), qty, found
 
 
-def _lemmatize_token(token: str) -> str:
+def lemmatize_token(token: str) -> str:
     """Reduce a single lowercase DE/EN word token to a canonical stem."""
     if token in _TOKEN_LEMMA:
         return _TOKEN_LEMMA[token]
@@ -400,7 +400,7 @@ def normalize_and_extract(summary: str, description: str | None = None) -> Parse
     filtered = [t for t in raw_tokens if t not in _LABEL_STOPWORDS]
     active_tokens = filtered if filtered else raw_tokens
 
-    lemmas = [_lemmatize_token(t) for t in active_tokens if t]
+    lemmas = [lemmatize_token(t) for t in active_tokens if t]
     canonical_key = " ".join(lemmas).strip()
     if not canonical_key:
         canonical_key = raw.lower()
@@ -436,25 +436,21 @@ def resolve_canonical_key(canonical_key: str, aliases: dict[str, str] | None = N
     return curr
 
 
-def find_matching_open_item(
-    target_canonical_key: str,
+def index_open_items(
     open_items: list[dict[str, str | None]],
     aliases: dict[str, str] | None = None,
-) -> str | None:
+) -> dict[str, str]:
     """
-    Check if an item with the same resolved canonical key is already open on the todo list.
+    Open list entries by resolved product key (the first entry wins).
 
-    Uses the exact same normalize_and_extract + alias resolution pipeline as purchase learning.
-    Returns the matching open item's summary string, or None.
+    Names are read exactly like purchases are. Look the products up in here instead of comparing
+    each of them with every entry: with hundreds of products that took longer than the forecast.
     """
-    if not target_canonical_key or not open_items:
-        return None
-    resolved_target = resolve_canonical_key(target_canonical_key, aliases)
+    index: dict[str, str] = {}
     for item in open_items:
         summary = (item.get("summary") or "").strip()
         if not summary:
             continue
         parsed = normalize_and_extract(summary, item.get("description"))
-        if resolve_canonical_key(parsed.canonical_key, aliases) == resolved_target:
-            return summary
-    return None
+        index.setdefault(resolve_canonical_key(parsed.canonical_key, aliases), summary)
+    return index

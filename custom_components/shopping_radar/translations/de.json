@@ -62,6 +62,9 @@
   },
   "entity": {
     "sensor": {
+      "suggestions": {
+        "name": "Vorschläge"
+      },
       "overdue_items": {
         "name": "Überfällige Artikel"
       },
@@ -74,6 +77,20 @@
     }
   },
   "services": {
+    "get_suggestions": {
+      "name": "Vorschläge abfragen",
+      "description": "Gibt zurück, was als Nächstes gekauft werden sollte, das Wichtigste zuerst. Was schon auf der Einkaufsliste steht, fehlt.",
+      "fields": {
+        "entry_id": {
+          "name": "Shopping-Radar-Eintrag",
+          "description": "Nur nötig, wenn mehrere Listen eingerichtet sind."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Höchstens so viele Produkte."
+        }
+      }
+    },
     "add_to_list": {
       "name": "Produkt auf Einkaufsliste setzen",
       "description": "Setzt ein gelerntes Produkt mit Duplikatschutz auf die verknüpfte Einkaufsliste.",

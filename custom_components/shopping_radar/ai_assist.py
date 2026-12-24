@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 from .const import SIGNAL_UPDATED
 from .forecast import ItemForecast
 from .name_groups import different_variety, name_fits, similar_name_groups
+from .store import MAX_AI_DISMISSED, ShoppingRadarStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -731,11 +732,11 @@ def auto_merged_products(forecasts: Sequence[ItemForecast]) -> list[dict[str, An
         {
             "item_key": f.item_key,
             "display_name": f.display_name,
-            "variants": list(f.raw_variants),
+            "variants": f.auto_variants,
             "ignored_words": sorted({w for ws in f.variant_notes.values() for w in ws}),
         }
         for f in forecasts
-        if not f.ignored and len(f.raw_variants) > 1
+        if not f.ignored and len(f.auto_variants) > 1
     ]
 
 
@@ -745,14 +746,18 @@ class AiScanRunner:
     On a small local model a scan takes minutes. The panel only starts it and then
     reads the outcome from the list state, so a dropped connection, a locked phone
     or a closed page no longer loses the result. The outcome stays until the next
-    scan (in memory only; a Home Assistant restart clears it).
+    scan (in memory only; a Home Assistant restart clears it). Suggestions the user
+    turned down are stored and stay hidden in later scans, too.
     """
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, store: ShoppingRadarStore) -> None:
         self._hass = hass
         self._entry = entry
+        self._store = store
         self.job: dict[str, Any] | None = None
-        self._dismissed: set[tuple[str, str]] = set()
+
+    def _dismissed(self) -> set[frozenset[str]]:
+        return {frozenset(pair) for pair in self._store.data.get("ai_dismissed", [])}
 
     @property
     def running(self) -> bool:
@@ -793,7 +798,6 @@ class AiScanRunner:
             "error_code": None,
         }
         self.job = job
-        self._dismissed = set()
         self._entry.async_create_background_task(
             self._hass,
             self._async_run(job, list(forecasts), language),
@@ -880,8 +884,19 @@ class AiScanRunner:
 
     @callback
     def async_dismiss(self, source_key: str, target_key: str) -> None:
-        """Hide one suggestion of the current outcome."""
-        self._dismissed.add((source_key, target_key))
+        """Hide a suggestion now and in later scans, whichever way round the AI names it."""
+        pairs: list[list[str]] = self._store.data.setdefault("ai_dismissed", [])
+        if frozenset((source_key, target_key)) not in self._dismissed():
+            pairs.append([source_key, target_key])
+            del pairs[:-MAX_AI_DISMISSED]
+            self._store.async_schedule_save()
+        self._notify()
+
+    @callback
+    def async_reset_dismissed(self) -> None:
+        """Show the suggestions again that the user has turned down."""
+        self._store.data["ai_dismissed"] = []
+        self._store.async_schedule_save()
         self._notify()
 
     def serialize(self, forecasts: Sequence[ItemForecast]) -> dict[str, Any] | None:
@@ -891,14 +906,19 @@ class AiScanRunner:
         out = dict(self.job)
         if out["result"] is not None:
             keys = {f.item_key for f in forecasts if not f.ignored}
+            dismissed = self._dismissed()
             res = dict(out["result"])
-            res["suggestions"] = [
-                s
-                for s in res["suggestions"]
-                if s["source_key"] in keys
-                and s["target_key"] in keys
-                and (s["source_key"], s["target_key"]) not in self._dismissed
-            ]
+            shown, hidden = [], 0
+            for sug in res["suggestions"]:
+                pair = frozenset((sug["source_key"], sug["target_key"]))
+                if not pair <= keys:
+                    continue  # merged or ignored in the meantime
+                if pair in dismissed:
+                    hidden += 1
+                else:
+                    shown.append(sug)
+            res["suggestions"] = shown
+            res["hidden"] = hidden
             out["result"] = res
         out["auto_merged"] = auto_merged_products(forecasts)
         return out

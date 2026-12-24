@@ -1,9 +1,10 @@
-"""Scalar count sensors for Shopping Radar (zero Recorder attribute bloat)."""
+"""Count sensors for Shopping Radar (no attributes in the Recorder)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorEntity,
@@ -25,9 +26,19 @@ class ShoppingRadarSensorDescription(SensorEntityDescription):
     """Describe an Shopping Radar scalar count sensor."""
 
     value_fn: Callable[[CoordinatorSnapshot], int]
+    # Product names for templates; never written to the Recorder (see _unrecorded_attributes)
+    products_fn: Callable[[CoordinatorSnapshot], list[str]] | None = None
 
 
 SENSOR_DESCRIPTIONS: tuple[ShoppingRadarSensorDescription, ...] = (
+    ShoppingRadarSensorDescription(
+        key="suggestions",
+        translation_key="suggestions",
+        icon="mdi:cart-plus",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda snap: len(snap.suggestions),
+        products_fn=lambda snap: [fc.display_name for fc in snap.suggestions],
+    ),
     ShoppingRadarSensorDescription(
         key="overdue_items",
         translation_key="overdue_items",
@@ -68,6 +79,7 @@ class ShoppingRadarSensor(CoordinatorEntity[ShoppingRadarCoordinator], SensorEnt
     """Representation of a lean Shopping Radar count sensor."""
 
     _attr_has_entity_name = True
+    _unrecorded_attributes = frozenset({"products"})
     entity_description: ShoppingRadarSensorDescription
 
     def __init__(
@@ -91,3 +103,10 @@ class ShoppingRadarSensor(CoordinatorEntity[ShoppingRadarCoordinator], SensorEnt
     def native_value(self) -> int:
         """Return the scalar item count."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the suggested products, best first."""
+        if self.entity_description.products_fn is None:
+            return None
+        return {"products": self.entity_description.products_fn(self.coordinator.data)}

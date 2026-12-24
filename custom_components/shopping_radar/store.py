@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from copy import deepcopy
 from datetime import UTC, date, datetime
@@ -12,10 +13,14 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, STORAGE_MINOR_VERSION, STORAGE_VERSION
 from .csv_import import MAX_MAPPINGS, sanitize_import_records
+from .name_links import connect_custom_names
+
+_LOGGER = logging.getLogger(__name__)
 
 MAX_IMPORT_PURCHASES = 50_000
 MAX_STRING_LEN = 250
 MAX_EVENT_LOG = 50
+MAX_AI_DISMISSED = 1000
 
 
 def utc_now_iso() -> str:
@@ -38,7 +43,18 @@ def _empty_store_data() -> dict[str, Any]:
         "events": [],
         "csv_imports": [],
         "csv_mappings": {},
+        # Answers to "New on your list: ... Is this ...?" by name key (see name_links.py)
+        "name_links": {},
+        # AI suggestions the user has turned down, as [source key, target key]
+        "ai_dismissed": [],
     }
+
+
+def _connect_given_names(data: dict[str, Any]) -> None:
+    """Names given to products before v0.6.0 did not count for them on the shopping list."""
+    connected = connect_custom_names(data)
+    if connected:
+        _LOGGER.info("Connected %d product names with entries on the shopping list", connected)
 
 
 class _MigratingStore(Store[dict[str, Any]]):
@@ -54,6 +70,8 @@ class _MigratingStore(Store[dict[str, Any]]):
             merged = _empty_store_data()
             if isinstance(old_data, dict):
                 merged.update(old_data)
+            if old_minor_version < 2:
+                _connect_given_names(merged)
             return merged
         raise ValueError(f"Unsupported storage major version: {old_major_version}")
 
@@ -154,12 +172,38 @@ def validate_import_payload(payload: Any) -> dict[str, Any]:
             "custom_display_name": custom_name,
             "snoozed_until": snoozed_until,
         }
+        if isinstance(val.get("name_key"), str) and val["name_key"] in clean_aliases:
+            clean_settings[key]["name_key"] = val["name_key"]
+
+    clean_links: dict[str, dict[str, Any]] = {}
+    raw_links = payload.get("name_links")
+    for k, val in raw_links.items() if isinstance(raw_links, dict) else ():
+        key = str(k).strip()[:MAX_STRING_LEN]
+        if not key or not isinstance(val, dict):
+            continue
+        joined = val.get("joined")
+        given = val.get("given")
+        clean_links[key] = {
+            "name": str(val.get("name") or key).strip()[:MAX_STRING_LEN],
+            "joined": [str(x)[:MAX_STRING_LEN] for x in joined] if isinstance(joined, list) else [],
+            "given": str(given)[:MAX_STRING_LEN] if given else None,
+            "at": str(val.get("at") or utc_now_iso())[:40],
+        }
+
+    raw_dismissed = payload.get("ai_dismissed")
+    clean_dismissed = [
+        [str(pair[0])[:MAX_STRING_LEN], str(pair[1])[:MAX_STRING_LEN]]
+        for pair in (raw_dismissed if isinstance(raw_dismissed, list) else [])
+        if isinstance(pair, list) and len(pair) == 2
+    ]
 
     return {
         "purchases": clean_purchases,
         "aliases": clean_aliases,
         "item_settings": clean_settings,
         "csv_imports": sanitize_import_records(payload.get("csv_imports")),
+        "name_links": clean_links,
+        "ai_dismissed": clean_dismissed[-MAX_AI_DISMISSED:],
     }
 
 
@@ -228,7 +272,7 @@ class ShoppingRadarStore:
                 del mappings[k]
 
     def export_data(self) -> dict[str, Any]:
-        """Export portable user learning data (purchases, aliases, item settings)."""
+        """Export portable user learning data (purchases, merges, names and settings)."""
         return {
             "schema_version": f"{STORAGE_VERSION}.{STORAGE_MINOR_VERSION}",
             "exported_at": utc_now_iso(),
@@ -236,6 +280,8 @@ class ShoppingRadarStore:
             "aliases": deepcopy(self.data.get("aliases", {})),
             "item_settings": deepcopy(self.data.get("item_settings", {})),
             "csv_imports": deepcopy(self.data.get("csv_imports", [])),
+            "name_links": deepcopy(self.data.get("name_links", {})),
+            "ai_dismissed": deepcopy(self.data.get("ai_dismissed", [])),
         }
 
     def import_data(self, payload: Any) -> dict[str, int]:
@@ -244,6 +290,10 @@ class ShoppingRadarStore:
         self.data["purchases"] = validated["purchases"]
         self.data["aliases"] = validated["aliases"]
         self.data["item_settings"] = validated["item_settings"]
+        self.data["name_links"] = validated["name_links"]
+        self.data["ai_dismissed"] = validated["ai_dismissed"]
+        if "name_links" not in payload:  # backup made before v0.6.0
+            _connect_given_names(self.data)
         # Keep only import records whose purchases actually came along (undo needs them).
         batch_ids = {p["batch_id"] for p in validated["purchases"] if p["batch_id"]}
         self.data["csv_imports"] = [r for r in validated["csv_imports"] if r["id"] in batch_ids]

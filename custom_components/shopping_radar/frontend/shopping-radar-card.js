@@ -36,12 +36,6 @@ const CARD_STYLES = `
     border-radius: 999px;
     font-size: 11px;
     font-weight: 600;
-  }
-  .pill-danger {
-    background: rgba(239, 68, 68, 0.16);
-    color: var(--error-color, #dc2626);
-  }
-  .pill-warn {
     background: rgba(245, 158, 11, 0.16);
     color: var(--warning-color, #d97706);
   }
@@ -242,14 +236,15 @@ class ShoppingRadarCard extends HTMLElement {
     const includeSoon = this._config.include_due_soon !== false;
     const maxItems = Math.max(1, Number(this._config.max_items || 5));
 
+    // The same short list as in the panel, best first.
     const items = (this._state?.forecasts || [])
-      .filter((f) => {
-        if (f.on_open_list) return false;
-        if (f.status === "overdue") return true;
-        if (includeSoon && f.status === "due_soon") return true;
-        return false;
-      })
+      .filter(
+        (f) =>
+          f.group === "suggested" && !f.on_open_list && (includeSoon || f.status === "overdue")
+      )
+      .sort((a, b) => a.suggestion_rank - b.suggestion_rank)
       .slice(0, maxItems);
+    const total = (includeSoon ? counts.suggested : counts.overdue) || 0;
 
     const header = hc(
       "div",
@@ -258,12 +253,7 @@ class ShoppingRadarCard extends HTMLElement {
         "div",
         { className: "title-wrap" },
         hc("span", { className: "title" }, cardTitle),
-        counts.overdue > 0
-          ? hc("span", { className: "pill pill-danger" }, String(counts.overdue))
-          : null,
-        includeSoon && counts.due_soon > 0
-          ? hc("span", { className: "pill pill-warn" }, String(counts.due_soon))
-          : null
+        total > 0 ? hc("span", { className: "pill" }, String(total)) : null
       ),
       hc(
         "button",
@@ -284,18 +274,25 @@ class ShoppingRadarCard extends HTMLElement {
           "div",
           { className: "rows" },
           items.map((fc) => {
-            const sub =
-              fc.status === "overdue"
+            const days = Math.abs(fc.days_until_due || 0);
+            const due =
+              fc.status === "erratic"
                 ? isDe
-                  ? `${Math.abs(fc.days_until_due || 1)} d überfällig · Ø ${Math.round(fc.effective_cycle || 0)} d`
-                  : `${Math.abs(fc.days_until_due || 1)}d overdue · avg ${Math.round(fc.effective_cycle || 0)}d`
-                : fc.due_today
+                  ? "Unregelmäßig"
+                  : "Irregular"
+                : fc.days_until_due === 0
                   ? isDe
                     ? "Heute fällig"
                     : "Due today"
-                  : isDe
-                    ? `Bald fällig (${fc.days_until_due ?? 0} d)`
-                    : `Due soon (${fc.days_until_due ?? 0}d)`;
+                  : fc.days_until_due < 0
+                    ? isDe
+                      ? `${days} ${days === 1 ? "Tag" : "Tage"} überfällig`
+                      : `${days} ${days === 1 ? "day" : "days"} overdue`
+                    : isDe
+                      ? `In ${days} ${days === 1 ? "Tag" : "Tagen"} fällig`
+                      : `Due in ${days} ${days === 1 ? "day" : "days"}`;
+            const cycle = Math.round(fc.effective_cycle || 0);
+            const sub = `${due} · ${isDe ? `alle ${cycle} Tage` : `every ${cycle} days`}`;
 
             return hc(
               "div",

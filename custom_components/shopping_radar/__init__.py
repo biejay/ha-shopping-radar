@@ -13,7 +13,14 @@ from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
-from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
+from homeassistant.core import (
+    Event,
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
@@ -31,6 +38,7 @@ from .const import (
     PANEL_TITLE_EN,
     PANEL_URL_PATH,
     SERVICE_ADD_TO_LIST,
+    SERVICE_GET_SUGGESTIONS,
     SERVICE_PUSH_DUE_ITEMS,
     SERVICE_RECORD_PURCHASE,
     SERVICE_SNOOZE_ITEM,
@@ -121,6 +129,40 @@ def _register_domain_services(hass: HomeAssistant) -> None:
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err
 
+    async def _handle_get_suggestions(call: ServiceCall) -> ServiceResponse:
+        entry = _resolve_service_entry(hass, call.data.get("entry_id"))
+        suggestions = entry.runtime_data.coordinator.data.suggestions
+        shown = suggestions[: call.data["limit"]]
+        return {
+            "total": len(suggestions),
+            "names": [fc.display_name for fc in shown],
+            "items": [
+                {
+                    "item_key": fc.item_key,
+                    "name": fc.display_name,
+                    "status": fc.status,
+                    "days_until_due": fc.days_until_due,
+                    "last_purchase": fc.last_purchase,
+                    "purchase_days": fc.purchase_days,
+                }
+                for fc in shown
+            ],
+        }
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_SUGGESTIONS,
+        _handle_get_suggestions,
+        schema=vol.Schema(
+            {
+                vol.Optional("entry_id"): cv.string,
+                vol.Optional("limit", default=10): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=100)
+                ),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_ADD_TO_LIST,
@@ -245,7 +287,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ShoppingRadarConfigEntry
     entry.runtime_data = ShoppingRadarRuntimeData(
         store=store,
         coordinator=coordinator,
-        ai_scan=AiScanRunner(hass, entry),
+        ai_scan=AiScanRunner(hass, entry, store),
     )
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))

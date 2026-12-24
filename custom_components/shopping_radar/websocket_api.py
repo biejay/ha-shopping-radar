@@ -138,6 +138,7 @@ def _serialize_entries_summary(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "entity_available": snap.entity_available,
                 "overdue_count": snap.overdue_count,
                 "due_soon_count": snap.due_soon_count,
+                "suggestion_count": len(snap.suggestions),
                 "tracked_count": snap.tracked_count,
             }
         )
@@ -199,6 +200,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_update_item)
     websocket_api.async_register_command(hass, ws_merge_items)
     websocket_api.async_register_command(hass, ws_unmerge_alias)
+    websocket_api.async_register_command(hass, ws_set_name_link)
     websocket_api.async_register_command(hass, ws_export_data)
     websocket_api.async_register_command(hass, ws_import_data)
     websocket_api.async_register_command(hass, ws_csv_preview)
@@ -207,6 +209,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_update_options)
     websocket_api.async_register_command(hass, ws_ai_suggest_merges)
     websocket_api.async_register_command(hass, ws_ai_dismiss)
+    websocket_api.async_register_command(hass, ws_ai_reset_dismissed)
 
 
 @websocket_api.websocket_command(
@@ -284,6 +287,7 @@ def ws_get_state(
             "ai_agents": list_available_ai_agents(hass),
             "show_todoist_hint": snap.show_todoist_hint,
             "counts": {
+                "suggested": len(snap.suggestions),
                 "overdue": snap.overdue_count,
                 "due_soon": snap.due_soon_count,
                 "ok": snap.ok_count,
@@ -293,6 +297,8 @@ def ws_get_state(
             "forecasts": [f.to_dict() for f in snap.forecasts],
             "purchases": _serialize_recent_purchases(entry),
             "aliases": dict(store.data.get("aliases", {})),
+            # "New on your list: ... Is this ...?" (only admins can answer)
+            "name_questions": coord.name_questions() if is_admin else [],
             "csv_imports": list(reversed(store.data.get("csv_imports", []))),
             "csv_mappings": dict(store.data.get("csv_mappings", {})),
             "events": list(reversed(store.data.get("events", [])[-25:])),
@@ -512,7 +518,10 @@ async def ws_update_item(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Update item settings such as ignored flag or custom display name (admin only)."""
+    """Update item settings such as ignored flag or custom display name (admin only).
+
+    ``name_result`` tells what a new name means for the shopping list: see NameResult.
+    """
     entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
     if entry is None:
         return
@@ -521,7 +530,8 @@ async def ws_update_item(
         ignored=msg.get("ignored"),
         custom_display_name=msg.get("custom_display_name"),
     )
-    connection.send_result(msg["id"], {"setting": updated})
+    name_result = updated.pop("name_result")
+    connection.send_result(msg["id"], {"setting": updated, "name_result": name_result})
 
 
 @websocket_api.require_admin
@@ -571,6 +581,40 @@ async def ws_unmerge_alias(
         return
     removed = await entry.runtime_data.coordinator.async_unmerge_alias(msg["alias_key"])
     connection.send_result(msg["id"], {"removed": removed})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "shopping_radar/set_name_link",
+        vol.Required("entry_id"): str,
+        vol.Required("name_key"): str,
+        vol.Required("item_keys"): [str],
+        vol.Optional("own", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_set_name_link(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Say which products a name on the list stands for (admin only).
+
+    The answer replaces an earlier one: no products take it back, ``own`` marks a product of its
+    own.
+    """
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    try:
+        target = await entry.runtime_data.coordinator.async_set_name_link(
+            msg["name_key"], msg["item_keys"], own=msg["own"]
+        )
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_link", str(err))
+        return
+    connection.send_result(msg["id"], {"item_key": target})
 
 
 @websocket_api.require_admin
@@ -837,10 +881,30 @@ def ws_ai_dismiss(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Hide one AI suggestion from the kept scan outcome (admin only)."""
+    """Hide one AI suggestion, also in later scans (admin only)."""
     entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
     if entry is None:
         return
     entry.runtime_data.ai_scan.async_dismiss(msg["source_key"], msg["target_key"])
     connection.send_result(msg["id"], {})
 
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "shopping_radar/ai_reset_dismissed",
+        vol.Required("entry_id"): str,
+    }
+)
+@callback
+def ws_ai_reset_dismissed(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Show the AI suggestions again that were turned down (admin only)."""
+    entry = _resolve_target_entry(hass, connection, msg["id"], msg["entry_id"])
+    if entry is None:
+        return
+    entry.runtime_data.ai_scan.async_reset_dismissed()
+    connection.send_result(msg["id"], {})
